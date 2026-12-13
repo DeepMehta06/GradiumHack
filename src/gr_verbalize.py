@@ -17,7 +17,8 @@ from gr_numwords import (MONTHS, decimal_fraction_words, digits_words, int_words
 from gr_spoken import parse_spoken
 
 CURRENCY_NAMES = {"INR": ("rupee", "rupees", "paisa", "paise"), "USD": ("dollar", "dollars", "cent", "cents"),
-                  "EUR": ("euro", "euros", "cent", "cents"), "GBP": ("pound", "pounds", "penny", "pence")}
+                  "EUR": ("euro", "euros", "cent", "cents"), "GBP": ("pound", "pounds", "penny", "pence"),
+                  "AUD": ("Australian dollar", "Australian dollars", "cent", "cents"), "CAD": ("Canadian dollar", "Canadian dollars", "cent", "cents")}
 
 STYLES = {
     EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK"],
@@ -36,7 +37,7 @@ def styles_for(etype: EntityType) -> list:
 
 
 def _indian(entity: Entity, cfg: DocumentConfig) -> bool:
-    return cfg.number_style == "INDIAN" or bool(re.search(r",\d{2},\d{3}", entity.surface))
+    return cfg.number_style == "INDIAN" or bool(re.search(r",\d{2},\d{3}|\b(?:lakhs?|lacs?|crores?)\b", entity.surface, re.I))
 
 
 def _canon(entity: Entity):

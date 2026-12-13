@@ -1,0 +1,220 @@
+{
+ "counts": {
+  "records": 157,
+  "total_gold": 141,
+  "total_found_any": 95,
+  "total_role_present": 104,
+  "total_role_correct": 90,
+  "date_gold": 139,
+  "date_found": 104,
+  "uncovered_tokens": 4180,
+  "entities": 909,
+  "total_missed": 46,
+  "total_role_wrong": 14,
+  "date_abstained": 27,
+  "date_missed": 8
+ },
+ "total_missed_examples": [
+  {
+   "id": "X51005230616",
+   "gold_total": "38.90",
+   "found": [
+    "25.40"
+   ]
+  },
+  {
+   "id": "X51005230648",
+   "gold_total": "6.35",
+   "found": [
+    "6.00"
+   ]
+  },
+  {
+   "id": "X51005230659",
+   "gold_total": "8.00",
+   "found": []
+  },
+  {
+   "id": "X51005268408",
+   "gold_total": "169.80",
+   "found": [
+    "169.78"
+   ]
+  },
+  {
+   "id": "X51005301666",
+   "gold_total": "278.80",
+   "found": []
+  },
+  {
+   "id": "X51005361906",
+   "gold_total": "27.35",
+   "found": [
+    "25.80"
+   ]
+  },
+  {
+   "id": "X51005442388",
+   "gold_total": "21.60",
+   "found": []
+  },
+  {
+   "id": "X51005447841",
+   "gold_total": "10.40",
+   "found": []
+  },
+  {
+   "id": "X51005447842",
+   "gold_total": "0.90",
+   "found": []
+  },
+  {
+   "id": "X51005447851",
+   "gold_total": "1.70",
+   "found": []
+  },
+  {
+   "id": "X51005447859",
+   "gold_total": "1.45",
+   "found": []
+  },
+  {
+   "id": "X51005568894",
+   "gold_total": "46.65",
+   "found": [
+    "565805056",
+    "44.00"
+   ]
+  }
+ ],
+ "total_role_wrong_examples": [
+  {
+   "id": "X51005230616",
+   "gold": "38.90",
+   "got": [
+    [
+     "25.40",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005230648",
+   "gold": "6.35",
+   "got": [
+    [
+     "6.00",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005268408",
+   "gold": "169.80",
+   "got": [
+    [
+     "169.78",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005361906",
+   "gold": "27.35",
+   "got": [
+    [
+     "25.80",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005677333",
+   "gold": "101.76",
+   "got": [
+    [
+     "5.76",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005719903",
+   "gold": "8.50",
+   "got": [
+    [
+     "4.00",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005719905",
+   "gold": "8.20",
+   "got": [
+    [
+     "3",
+     "invoice_total"
+    ],
+    [
+     "0.00",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51005745298",
+   "gold": "4.00",
+   "got": [
+    [
+     "3.99",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51006008081",
+   "gold": "226.60",
+   "got": [
+    [
+     "10",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51006008083",
+   "gold": "119.55",
+   "got": [
+    [
+     "119.57",
+     "invoice_total"
+    ],
+    [
+     "112.80",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51006008090",
+   "gold": "30.50",
+   "got": [
+    [
+     "-4.90",
+     "invoice_total"
+    ]
+   ]
+  },
+  {
+   "id": "X51006008093",
+   "gold": "12.15",
+   "got": [
+    [
+     "-1.35",
+     "invoice_total"
+    ]
+   ]
+  }
+ ]
+}

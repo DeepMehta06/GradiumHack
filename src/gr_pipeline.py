@@ -14,7 +14,7 @@ from typing import Optional
 from gr_audio import assemble, wav_info
 from gr_budget import BudgetGuard, Ledger, budget_for_balance, est_stt_credits
 from gr_core import (DocumentConfig, EntityResult, RunConfig, Status, PASS_STATUSES, canonical_json, stable_hash)
-from gr_extract import Document, extract, plan_chunks
+from gr_extract import Document, extract, plan_chunks, uncovered_tokens
 from gr_http import GradiumClient, load_api_key
 from gr_repair import AttemptRecord, ChunkOutcome, RepairEngine
 from gr_verbalize import render_chunk, verbalize
@@ -94,7 +94,8 @@ class DocumentReport:
                                  "changed": a.changed, "credits": a.credits, "statuses": {r.entity_id: r.status.value for r in a.results}}
                                 for a in o.attempts]} for o in self.outcomes]
         return {"counts": self.counts(), "credits": self.credits, "audio_s": self.audio_s, "wall_s": self.wall_s,
-                "config": self.config, "entities": rows, "chunks": chunks, "flags": self.flags}
+                "config": self.config, "entities": rows, "chunks": chunks, "flags": self.flags,
+                "not_checked": uncovered_tokens(self.document)}
 
     def save(self, directory: str) -> None:
         os.makedirs(directory, exist_ok=True)

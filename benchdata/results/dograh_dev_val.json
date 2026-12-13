@@ -1,0 +1,847 @@
+{
+ "whisper": {
+  "asr": "whisper",
+  "per_category": {
+   "Abbreviation": {
+    "records": 242,
+    "not_covered": 242,
+    "not_covered_label_wrong": 77
+   },
+   "Address": {
+    "records": 219,
+    "not_covered": 219,
+    "not_covered_label_wrong": 175
+   },
+   "Biological Classification": {
+    "records": 223,
+    "not_covered": 223,
+    "not_covered_label_wrong": 163
+   },
+   "Cardinal": {
+    "records": 217,
+    "not_covered": 217,
+    "not_covered_label_wrong": 122
+   },
+   "Chemical Formula": {
+    "records": 202,
+    "not_covered": 202,
+    "not_covered_label_wrong": 104
+   },
+   "Currency": {
+    "records": 231,
+    "covered": 231,
+    "label_ok_verified": 122,
+    "label_wrong_flagged": 109
+   },
+   "Date": {
+    "records": 202,
+    "covered": 147,
+    "label_wrong_flagged": 73,
+    "label_wrong_verified": 36,
+    "label_ok_verified": 34,
+    "not_covered": 55,
+    "not_covered_label_wrong": 52,
+    "label_ok_flagged": 4
+   },
+   "Decimal": {
+    "records": 244,
+    "not_covered": 244,
+    "not_covered_label_wrong": 132
+   },
+   "Fractions": {
+    "records": 196,
+    "not_covered": 196,
+    "not_covered_label_wrong": 174
+   },
+   "Geographic Coordinates": {
+    "records": 237,
+    "not_covered": 237,
+    "not_covered_label_wrong": 186
+   },
+   "Hashtag or Mention": {
+    "records": 188,
+    "not_covered": 188,
+    "not_covered_label_wrong": 188
+   },
+   "Initialism or Acronym": {
+    "records": 179,
+    "not_covered": 179,
+    "not_covered_label_wrong": 36
+   },
+   "ISBN": {
+    "records": 181,
+    "not_covered": 181,
+    "not_covered_label_wrong": 140
+   },
+   "Legal Reference": {
+    "records": 209,
+    "not_covered": 209,
+    "not_covered_label_wrong": 99
+   },
+   "License Plate or Serial Numbers": {
+    "records": 203,
+    "not_covered": 203,
+    "not_covered_label_wrong": 113
+   },
+   "Mathematical Expression": {
+    "records": 231,
+    "not_covered": 168,
+    "not_covered_label_wrong": 124,
+    "covered": 63,
+    "label_wrong_verified": 25,
+    "label_ok_verified": 29,
+    "label_wrong_flagged": 9
+   },
+   "Musical Notation": {
+    "records": 189,
+    "not_covered": 189,
+    "not_covered_label_wrong": 116
+   },
+   "Ordinal": {
+    "records": 238,
+    "not_covered": 238,
+    "not_covered_label_wrong": 62
+   },
+   "Phone Number": {
+    "records": 202,
+    "not_covered": 202,
+    "not_covered_label_wrong": 128
+   },
+   "Roman Numeral": {
+    "records": 202,
+    "not_covered": 202,
+    "not_covered_label_wrong": 123
+   },
+   "Sports score": {
+    "records": 203,
+    "not_covered": 203,
+    "not_covered_label_wrong": 83
+   },
+   "Stock Ticker": {
+    "records": 174,
+    "not_covered": 174,
+    "not_covered_label_wrong": 40
+   },
+   "Time": {
+    "records": 231,
+    "covered": 231,
+    "label_wrong_flagged": 84,
+    "label_ok_flagged": 49,
+    "label_ok_verified": 49,
+    "label_wrong_verified": 49
+   },
+   "Unit": {
+    "records": 216,
+    "not_covered": 216,
+    "not_covered_label_wrong": 114
+   },
+   "URL or Email": {
+    "records": 186,
+    "not_covered": 186,
+    "not_covered_label_wrong": 150
+   },
+   "Vehicle or Product Code": {
+    "records": 216,
+    "not_covered": 216,
+    "not_covered_label_wrong": 90
+   },
+   "Version Numbers": {
+    "records": 223,
+    "not_covered": 223,
+    "not_covered_label_wrong": 180
+   }
+  },
+  "examples": {
+   "Date": [
+    {
+     "id": "chatterbox-turbo/syn-en-date-001",
+     "text": "Her birthday falls on 2009-02-26 this year.",
+     "transcript": "Her birthday falls on 2009-02-26 this year.",
+     "label": false,
+     "statuses": [
+      [
+       "2009-02-26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-date-001",
+     "text": "Her birthday falls on 2009-02-26 this year.",
+     "transcript": "Her birthday falls on 2009-02-26 this year.",
+     "label": false,
+     "statuses": [
+      [
+       "2009-02-26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-date-003",
+     "text": "The museum reopened on 4th June 2014 after the renovation.",
+     "transcript": "The museum reopened on 4th June 2014 after the renovation.",
+     "label": false,
+     "statuses": [
+      [
+       "4th June 2014",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-date-003",
+     "text": "The museum reopened on 4th June 2014 after the renovation.",
+     "transcript": "The museum reopened on 4th June 2014 after the renovation.",
+     "label": false,
+     "statuses": [
+      [
+       "4th June 2014",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-date-003",
+     "text": "The museum reopened on 4th June 2014 after the renovation.",
+     "transcript": "The museum reopened on 4th June 2014 after the renovation.",
+     "label": false,
+     "statuses": [
+      [
+       "4th June 2014",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-date-003",
+     "text": "The museum reopened on 4th June 2014 after the renovation.",
+     "transcript": "The museum reopened on 4th June 2014 after the renovation.",
+     "label": false,
+     "statuses": [
+      [
+       "4th June 2014",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
+   "Mathematical Expression": [
+    {
+     "id": "chatterbox/syn-en-mathematical-expression-009",
+     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
+     "transcript": "The exam answer key gives 75% of 200, 150 for question 4.",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-mathematical-expression-009",
+     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
+     "transcript": "The exam answer key gives 75% of 250 for question four.",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-mathematical-expression-009",
+     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
+     "transcript": "The exam answer key gives 75% of 200, because 150 for question 4.",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-mathematical-expression-011",
+     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
+     "transcript": "On the whiteboard, she wrote 75% of 400-300 and underlined it.",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-mathematical-expression-011",
+     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
+     "transcript": "On the whiteboard, she wrote 75% of 400, 300 and underlined it.",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-mathematical-expression-011",
+     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
+     "transcript": "On the whiteboard, she wrote 75% of for ovary, 200 and underlined it.",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
+   "Time": [
+    {
+     "id": "orpheus-3b/syn-en-time-001",
+     "text": "We should meet in the lobby at 7:04 tomorrow.",
+     "transcript": "We should meet in the lobby at 704 tomorrow.",
+     "label": true,
+     "statuses": [
+      [
+       "7:04",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-time-008",
+     "text": "The broadcast begins at 1:18 on channel four.",
+     "transcript": "The broadcast begins at 1-0-18 on Channel 4.",
+     "label": true,
+     "statuses": [
+      [
+       "1:18",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-time-008",
+     "text": "The broadcast begins at 1:18 on channel four.",
+     "transcript": "The broadcast begins at 1, 18 on Channel 4.",
+     "label": true,
+     "statuses": [
+      [
+       "1:18",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-time-008",
+     "text": "The broadcast begins at 1:18 on channel four.",
+     "transcript": "The broadcast begins at 118 on channel 4.",
+     "label": true,
+     "statuses": [
+      [
+       "1:18",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-time-008",
+     "text": "The broadcast begins at 1:18 on channel four.",
+     "transcript": "The broadcast begins at 1.18 on Channel 4.",
+     "label": false,
+     "statuses": [
+      [
+       "1:18",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-time-009",
+     "text": "Her flight is expected to land at 4:52.",
+     "transcript": "Her flight is expected to land at 4.52.",
+     "label": false,
+     "statuses": [
+      [
+       "4:52",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "nova3": {
+  "asr": "nova3",
+  "per_category": {
+   "Abbreviation": {
+    "records": 244,
+    "not_covered": 244,
+    "not_covered_label_wrong": 79
+   },
+   "Address": {
+    "records": 223,
+    "not_covered": 223,
+    "not_covered_label_wrong": 182
+   },
+   "Biological Classification": {
+    "records": 224,
+    "not_covered": 224,
+    "not_covered_label_wrong": 163
+   },
+   "Cardinal": {
+    "records": 217,
+    "not_covered": 217,
+    "not_covered_label_wrong": 148
+   },
+   "Chemical Formula": {
+    "records": 203,
+    "not_covered": 203,
+    "not_covered_label_wrong": 112
+   },
+   "Currency": {
+    "records": 231,
+    "covered": 231,
+    "label_wrong_flagged": 139,
+    "label_ok_verified": 69,
+    "label_wrong_verified": 7,
+    "label_ok_flagged": 16
+   },
+   "Date": {
+    "records": 202,
+    "covered": 146,
+    "label_wrong_flagged": 93,
+    "label_wrong_verified": 2,
+    "label_ok_verified": 51,
+    "not_covered": 56,
+    "not_covered_label_wrong": 55
+   },
+   "Decimal": {
+    "records": 245,
+    "not_covered": 245,
+    "not_covered_label_wrong": 134
+   },
+   "Fractions": {
+    "records": 196,
+    "not_covered": 196,
+    "not_covered_label_wrong": 172
+   },
+   "Geographic Coordinates": {
+    "records": 236,
+    "not_covered": 236,
+    "not_covered_label_wrong": 229
+   },
+   "Hashtag or Mention": {
+    "records": 187,
+    "not_covered": 187,
+    "not_covered_label_wrong": 187
+   },
+   "Initialism or Acronym": {
+    "records": 182,
+    "not_covered": 182,
+    "not_covered_label_wrong": 35
+   },
+   "ISBN": {
+    "records": 182,
+    "not_covered": 182,
+    "not_covered_label_wrong": 129
+   },
+   "Legal Reference": {
+    "records": 210,
+    "not_covered": 210,
+    "not_covered_label_wrong": 109
+   },
+   "License Plate or Serial Numbers": {
+    "records": 203,
+    "not_covered": 203,
+    "not_covered_label_wrong": 119
+   },
+   "Mathematical Expression": {
+    "records": 231,
+    "not_covered": 168,
+    "not_covered_label_wrong": 130,
+    "covered": 63,
+    "label_wrong_verified": 25,
+    "label_ok_verified": 29,
+    "label_wrong_flagged": 9
+   },
+   "Musical Notation": {
+    "records": 189,
+    "not_covered": 189,
+    "not_covered_label_wrong": 126
+   },
+   "Ordinal": {
+    "records": 237,
+    "not_covered": 237,
+    "not_covered_label_wrong": 81
+   },
+   "Phone Number": {
+    "records": 202,
+    "not_covered": 202,
+    "not_covered_label_wrong": 125
+   },
+   "Roman Numeral": {
+    "records": 202,
+    "not_covered": 202,
+    "not_covered_label_wrong": 136
+   },
+   "Sports score": {
+    "records": 203,
+    "not_covered": 203,
+    "not_covered_label_wrong": 133
+   },
+   "Stock Ticker": {
+    "records": 175,
+    "not_covered": 175,
+    "not_covered_label_wrong": 38
+   },
+   "Time": {
+    "records": 230,
+    "covered": 230,
+    "label_wrong_flagged": 77,
+    "label_ok_verified": 145,
+    "label_ok_flagged": 6,
+    "label_wrong_verified": 2
+   },
+   "Unit": {
+    "records": 217,
+    "not_covered": 217,
+    "not_covered_label_wrong": 91
+   },
+   "URL or Email": {
+    "records": 188,
+    "not_covered": 188,
+    "not_covered_label_wrong": 181
+   },
+   "Vehicle or Product Code": {
+    "records": 217,
+    "not_covered": 217,
+    "not_covered_label_wrong": 98
+   },
+   "Version Numbers": {
+    "records": 224,
+    "not_covered": 224,
+    "not_covered_label_wrong": 185
+   }
+  },
+  "examples": {
+   "Currency": [
+    {
+     "id": "orpheus-3b/syn-en-currency-010",
+     "text": "The final invoice came to $657.49 including tax.",
+     "transcript": "the final invoice came to six hundred and fifty seven point four nine dollars including tax",
+     "label": false,
+     "statuses": [
+      [
+       "$657.49",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-currency-013",
+     "text": "The painting sold for $1,495 at the auction house.",
+     "transcript": "the painting sold for a fourteen ninety five dollars at the auction house",
+     "label": true,
+     "statuses": [
+      [
+       "$1,495",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-currency-013",
+     "text": "The painting sold for $1,495 at the auction house.",
+     "transcript": "the painting sold for fourteen ninety five dollars at the auction house",
+     "label": true,
+     "statuses": [
+      [
+       "$1,495",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-currency-015",
+     "text": "The final invoice came to $1,201 including tax.",
+     "transcript": "the final invoice came to twelve oh one dollars including tax",
+     "label": true,
+     "statuses": [
+      [
+       "$1,201",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-currency-016",
+     "text": "They raised $1,159 for the local hospital fund.",
+     "transcript": "they raised eleven fifty nine dollars for the local hospital fund",
+     "label": true,
+     "statuses": [
+      [
+       "$1,159",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-currency-016",
+     "text": "They raised $1,159 for the local hospital fund.",
+     "transcript": "they raised eleven fifty nine dollars for the local hospital fund",
+     "label": true,
+     "statuses": [
+      [
+       "$1,159",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    }
+   ],
+   "Date": [
+    {
+     "id": "chatterbox/syn-en-date-003",
+     "text": "The museum reopened on 4th June 2014 after the renovation.",
+     "transcript": "the museum reopened on fourth june two thousand fourteen after the renovation",
+     "label": false,
+     "statuses": [
+      [
+       "4th June 2014",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-date-003",
+     "text": "The museum reopened on 4th June 2014 after the renovation.",
+     "transcript": "the museum reopened on fourth june two thousand and fourteen after the renovation",
+     "label": false,
+     "statuses": [
+      [
+       "4th June 2014",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
+   "Mathematical Expression": [
+    {
+     "id": "chatterbox/syn-en-mathematical-expression-009",
+     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
+     "transcript": "the exam answer key gives seventy five percent of two hundred one hundred fifty for question four",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-mathematical-expression-009",
+     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
+     "transcript": "the exam answer key gives seventy five percent of two fifty for question four",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-mathematical-expression-009",
+     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
+     "transcript": "the exam answer key gives seventy five percent of two hundred because one hundred and fifty for question four",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-mathematical-expression-011",
+     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
+     "transcript": "on the whiteboard she wrote seventy five percent of four hundred three hundred and underlined it",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-mathematical-expression-011",
+     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
+     "transcript": "on the whiteboard she wrote seventy five percent of four hundred three hundred and underlined it",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-mathematical-expression-011",
+     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
+     "transcript": "on the whiteboard she wrote seventy five percent of four ovary two hundred and and underlined it",
+     "label": false,
+     "statuses": [
+      [
+       "75%",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
+   "Time": [
+    {
+     "id": "chatterbox/syn-en-time-010",
+     "text": "The train to the coast departs at 3:52 every weekday.",
+     "transcript": "train to the coast departs at three five two every weekday",
+     "label": true,
+     "statuses": [
+      [
+       "3:52",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-time-011",
+     "text": "We should meet in the lobby at 10:04 tomorrow.",
+     "transcript": "we should meet in a lobby at ten o four tomorrow",
+     "label": false,
+     "statuses": [
+      [
+       "10:04",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-time-026",
+     "text": "We should meet in the lobby at 3:17 tomorrow.",
+     "transcript": "we should meet in the lobby at three february seventeen tomorrow",
+     "label": true,
+     "statuses": [
+      [
+       "3:17",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-time-029",
+     "text": "Her flight is expected to land at 15:03.",
+     "transcript": "her flight is expected to land at fifteen o three",
+     "label": false,
+     "statuses": [
+      [
+       "15:03",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-time-032",
+     "text": "Breakfast is served at 5:55 in the dining room.",
+     "transcript": "breakfast is served at five pover fifty five in the dining room",
+     "label": true,
+     "statuses": [
+      [
+       "5:55",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-time-032",
+     "text": "Breakfast is served at 5:55 in the dining room.",
+     "transcript": "breakfast is served at five five five fifty five in the dining room",
+     "label": true,
+     "statuses": [
+      [
+       "5:55",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

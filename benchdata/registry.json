@@ -1,0 +1,120 @@
+{
+ "salt": "gr-bench-v1",
+ "datasets": {
+  "gradium/tts-hard-sentences-202610": {
+   "revision": "89c08881c90c3161a8e4433edd78ba7d5bf8d5ed",
+   "license": "CC-BY-4.0",
+   "purpose": "hard token types inside short sentences; no gold, no audio",
+   "components": [
+    "extraction coverage",
+    "verbalization self-check",
+    "TTS+STT live arms",
+    "fail-safe on non-English"
+   ],
+   "raw_files": {
+    "gradium_hard.csv": "d4da642155f87d99bf293c02aea5ae1ca0cc4c3a49f1546d41423b3fc8f9b48d"
+   },
+   "records_in": 2500,
+   "records_out": 2499,
+   "duplicates_dropped": 1,
+   "languages": [
+    "de",
+    "en",
+    "es",
+    "fr",
+    "pt"
+   ],
+   "ground_truth": "none (text only); verification is by our verifier, human audit needed"
+  },
+  "hyperbots-inc/synthetic-invoice-extraction": {
+   "revision": "d896aa34de210ab5ccd2d2730d417254e8926763",
+   "license": "CC-BY-4.0",
+   "purpose": "independent gold labels for invoice fields and line items from layout-preserving OCR text",
+   "components": [
+    "document understanding",
+    "entity extraction",
+    "locale detection"
+   ],
+   "raw_files": {
+    "hyperbots_test.jsonl": "9b9fdd5f83b9e1bb9311f9046e61770f1ee979b502b955afd4047dfb4e3e769d"
+   },
+   "records_in": 200,
+   "records_out": 200,
+   "duplicates_dropped": 0,
+   "ground_truth": "synthetic generator labels (independent of this project)"
+  },
+  "DograhAI-hq/tts-verbalization-audio": {
+   "revision": "84e065eb1ad76aa89af89750c134fe77301e8320",
+   "license": "CC-BY-4.0",
+   "purpose": "real ASR transcripts of 7 other TTS models plus reference readings and automatic verdicts",
+   "components": [
+    "spoken-form parser",
+    "semantic alignment",
+    "verification (false accept / reject vs an independent labeller)"
+   ],
+   "raw_files": {
+    "dograh_metadata.jsonl": "e9fd12c0dd4a2fc00560e8ba3c3bb482b7021e07894d7335e07c71881d88da69"
+   },
+   "records_in": 7560,
+   "records_out": 7560,
+   "duplicates_dropped": 0,
+   "ground_truth": "reference reading is human-written; correctness labels are automatic (whisper/nova3 canonicalised), not human audio audits"
+  },
+  "jsdnrs/ICDAR2019-SROIE": {
+   "revision": "bffe40c26759f3376ec2b3ae9031dbba54cd587c",
+   "license": "CC-BY-4.0 (card); underlying receipts are real documents, kept local, never sent to a live API",
+   "purpose": "real scanned-receipt OCR lines with date/total gold, for OCR-noise extraction only",
+   "components": [
+    "document understanding",
+    "entity extraction (OCR noise)"
+   ],
+   "raw_files": {
+    "sroie_README.md": "5378251883667a341bd6cdf5e8a4dab7139a0fd9f653de8286001a5294fa3066"
+   },
+   "records_in": 200,
+   "records_out": 200,
+   "duplicates_dropped": 0,
+   "ground_truth": "human annotation of company/date/address/total",
+   "restriction": "text kept local; never sent to Gradium",
+   "images_not_downloaded": true
+  },
+  "benkum/tts-robustness-benchmark": {
+   "revision": "abf97e0b3cf486a9ed7c2197423cf4ea6bb2c305",
+   "license": "other (see card); used text-only for fail-safe checks",
+   "purpose": "Indian-language and code-mixed text; used only to check that unsupported input fails safely",
+   "components": [
+    "fail-safe on unsupported scripts",
+    "extraction false positives"
+   ],
+   "raw_files": {
+    "benkum_README.md": "300a688e5e9ec4e34d5ebff9f892c8b9ec98e851e54044e92e6fc3cdf57391a6"
+   },
+   "records_in": 959,
+   "records_out": 959,
+   "duplicates_dropped": 0,
+   "ground_truth": "none (CER-oriented, audio not provided)"
+  },
+  "alamgirqazi/invoice-ocr-synthetic": {
+   "revision": "673ff85be462eb7f3715ec188a295dd17ca11115",
+   "license": "CC-BY-4.0",
+   "purpose": "independent value pool (currencies, totals, dates, numbers, locales) for property and boundary tests; images (3.2 GB) not downloaded",
+   "components": [
+    "verbalization round trip",
+    "typed value handlers"
+   ],
+   "raw_files": {
+    "alamgir_gt.json": "bb4bd58705b116cd27cc0029b58f4e36f3e748b91d92376308b97ac021a20da3"
+   },
+   "records_in": 938,
+   "records_out": 938,
+   "ground_truth": "values only; no OCR text available without images"
+  }
+ },
+ "inaccessible": {
+  "kaggle google-nlu/text-normalization": "not downloaded: requires a Kaggle login and is a ~1 GB multi-lingual corpus (see bench status for the reason)"
+ },
+ "duplicates": {
+  "gradium/tts-hard-sentences-202610": 1
+ },
+ "split_rule": "sha1(salt|dataset|id) mod 100: <50 dev, <75 val, else heldout"
+}

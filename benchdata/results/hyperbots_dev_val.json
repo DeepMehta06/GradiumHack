@@ -1,0 +1,214 @@
+{
+ "no_config": {
+  "records": 155,
+  "oracle_config": false,
+  "gold_values": 2640,
+  "found": 1683,
+  "recall": 0.6375,
+  "per_role": {
+   "date": {
+    "gold": 155,
+    "found": 136,
+    "abstained": 19,
+    "missed": 0,
+    "recall": 0.8774
+   },
+   "due_date": {
+    "gold": 155,
+    "found": 143,
+    "abstained": 12,
+    "missed": 0,
+    "recall": 0.9226
+   },
+   "invoice_number": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "line_item": {
+    "gold": 1464,
+    "found": 691,
+    "abstained": 773,
+    "missed": 0,
+    "recall": 0.472
+   },
+   "po_number": {
+    "gold": 91,
+    "found": 91,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "subtotal": {
+    "gold": 155,
+    "found": 104,
+    "abstained": 51,
+    "missed": 0,
+    "recall": 0.671
+   },
+   "tax_amount": {
+    "gold": 155,
+    "found": 104,
+    "abstained": 51,
+    "missed": 0,
+    "recall": 0.671
+   },
+   "tax_rate": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "total_amount": {
+    "gold": 155,
+    "found": 104,
+    "abstained": 51,
+    "missed": 0,
+    "recall": 0.671
+   }
+  },
+  "per_type": {
+   "date": {
+    "resolved_entities": 279,
+    "matched_gold": 279,
+    "unmatched": 0,
+    "abstained": 31,
+    "precision": 1.0
+   },
+   "ident": {
+    "resolved_entities": 246,
+    "matched_gold": 246,
+    "unmatched": 0,
+    "abstained": 0,
+    "precision": 1.0
+   },
+   "money": {
+    "resolved_entities": 1002,
+    "matched_gold": 1002,
+    "unmatched": 0,
+    "abstained": 927,
+    "precision": 1.0
+   },
+   "percent": {
+    "resolved_entities": 155,
+    "matched_gold": 155,
+    "unmatched": 0,
+    "abstained": 0,
+    "precision": 1.0
+   }
+  },
+  "wrong_currency": [],
+  "wrong_currency_n": 0,
+  "unmatched_examples": {},
+  "uncovered_tokens": 1965
+ },
+ "oracle": {
+  "records": 155,
+  "oracle_config": true,
+  "gold_values": 2640,
+  "found": 2640,
+  "recall": 1.0,
+  "per_role": {
+   "date": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "due_date": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "invoice_number": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "line_item": {
+    "gold": 1464,
+    "found": 1464,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "po_number": {
+    "gold": 91,
+    "found": 91,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "subtotal": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "tax_amount": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "tax_rate": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   },
+   "total_amount": {
+    "gold": 155,
+    "found": 155,
+    "abstained": 0,
+    "missed": 0,
+    "recall": 1.0
+   }
+  },
+  "per_type": {
+   "date": {
+    "resolved_entities": 310,
+    "matched_gold": 310,
+    "unmatched": 0,
+    "abstained": 0,
+    "precision": 1.0
+   },
+   "ident": {
+    "resolved_entities": 246,
+    "matched_gold": 246,
+    "unmatched": 0,
+    "abstained": 0,
+    "precision": 1.0
+   },
+   "money": {
+    "resolved_entities": 1929,
+    "matched_gold": 1929,
+    "unmatched": 0,
+    "abstained": 0,
+    "precision": 1.0
+   },
+   "percent": {
+    "resolved_entities": 155,
+    "matched_gold": 155,
+    "unmatched": 0,
+    "abstained": 0,
+    "precision": 1.0
+   }
+  },
+  "wrong_currency": [],
+  "wrong_currency_n": 0,
+  "unmatched_examples": {},
+  "uncovered_tokens": 1965
+ }
+}

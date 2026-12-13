@@ -10,7 +10,7 @@ from decimal import Decimal
 from typing import Optional
 
 from gr_core import (DateV, DocumentConfig, Ident, Interp, Money, Name, Number, Percent, Status, TimeV, PASS_STATUSES, canonical_json)
-from gr_extract import Document, extract, plan_chunks
+from gr_extract import Document, extract, plan_chunks, uncovered_tokens
 from gr_verbalize import verbalize
 
 COLORS = {"VERIFIED": "#1a7f37", "CORRECTED_AND_VERIFIED": "#0969da", "MISMATCH": "#cf222e", "UNRESOLVED": "#a40e26",
@@ -48,6 +48,15 @@ def badge(status: str) -> str:
     return f'<span class="b" style="background:{COLORS.get(status, "#6e7781")}">{html.escape(status)}</span>'
 
 
+def coverage_html(doc, limit: int = 40) -> str:
+    miss = uncovered_tokens(doc)
+    if not miss:
+        return ""
+    shown = ", ".join(html.escape(t["text"]) for t in miss[:limit]) + (f" … (+{len(miss) - limit} more)" if len(miss) > limit else "")
+    return (f"<div class='w'><b>Not checked: {len(miss)} digit-bearing token(s) were not recognised as a supported entity</b> "
+            f"(money, percent, date, time, identifier). They are spoken but not verified: {shown}</div>")
+
+
 def preview_html(text: str, config: Optional[DocumentConfig] = None) -> str:
     """Zero-credit preview: what was extracted, what is ambiguous, what will be spoken, and the credit estimate."""
     cfg = config or DocumentConfig()
@@ -68,7 +77,7 @@ def preview_html(text: str, config: Optional[DocumentConfig] = None) -> str:
     warn = ""
     if amb:
         warn = f"<div class='w'><b>{len(amb)} entit{'y' if len(amb) == 1 else 'ies'} ambiguous.</b> They will not be spoken as verified values. Set date_order / default_currency in the configuration to resolve them.</div>"
-    return (f"<div class='gr'>{CSS}<h3>Extraction preview — {len(doc.entities)} entities, {len(chunks)} chunk(s), ~{est} credits for one pass (TTS + STT, rough)</h3>{warn}"
+    return (f"<div class='gr'>{CSS}<h3>Extraction preview — {len(doc.entities)} entities, {len(chunks)} chunk(s), ~{est} credits for one pass (TTS + STT, rough)</h3>{warn}{coverage_html(doc)}"
             f"<table><tr><th>role</th><th>as written</th><th>canonical</th><th>interpretation</th><th>will be spoken as</th><th>self-check</th><th>evidence</th></tr>{''.join(rows)}</table></div>")
 
 
@@ -78,10 +87,15 @@ def report_html(rep) -> str:
     counts = rep.counts()
     summary = "".join(f'<span class="k">{badge(k)} {v}</span>' for k, v in counts.items() if v)
     ok = rep.all_critical_pass()
+    n_crit = sum(1 for e in d.entities if e.critical)
+    verdict = ("n/a, no critical entity was found" if n_crit == 0 else ("yes" if ok else "NO"))
     head = (f"<div class='gr'>{CSS}<h3>Verification report</h3>"
-            f"<div>{summary}</div><div>All critical entities verified: <b>{'yes' if ok else 'NO'}</b> · credits ≈ {rep.credits} · audio {rep.audio_s:.1f}s · wall {rep.wall_s:.1f}s</div>")
-    if not ok:
+            f"<div>{summary}</div><div>All critical entities verified: <b>{verdict}</b> · credits ≈ {rep.credits} · audio {rep.audio_s:.1f}s · wall {rep.wall_s:.1f}s</div>")
+    if n_crit == 0:
+        head += "<div class='w'>Nothing in this text was recognised as a supported entity, so nothing was verified.</div>"
+    elif not ok:
         head += "<div class='w'>Not every critical value could be verified. Review the flagged rows before relying on the audio.</div>"
+    head += coverage_html(d)
     rows = []
     for e in d.entities:
         r = rep.results.get(e.id)

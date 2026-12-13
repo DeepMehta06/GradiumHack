@@ -55,6 +55,14 @@ def label_affinity(entity: Entity, obs: ObservedEntity) -> float:
     return best
 
 
+def _ranks(types: list):
+    seen, ranks = {}, []
+    for t in types:
+        ranks.append(seen.get(t, 0))
+        seen[t] = seen.get(t, 0) + 1
+    return ranks, seen
+
+
 def _compatible(e: Entity, o: ObservedEntity) -> bool:
     return o.type in COMPAT.get(e.type, ())
 
@@ -80,11 +88,14 @@ def _coerce_compare(e: Entity, v) -> list:
 class Aligner:
     def __init__(self, cfg: Optional[RunConfig] = None):
         self.cfg = cfg or RunConfig()
+        self._siblings = []
 
     def _pair_score(self, e, o, k, n, j, m):
         if not _compatible(e, o):
             return None
         aff = label_affinity(e, o)
+        if aff > 0 and self._claimed_by_longer_label(e, o):
+            aff *= 0.5
         if o.type != e.type and aff < self.cfg.min_label_affinity:
             return None
         kn = k / max(n - 1, 1) if n > 1 else 0.0
@@ -96,13 +107,27 @@ class Aligner:
             s += 0.2
         return s, aff, pos
 
+    def _claimed_by_longer_label(self, e, o) -> bool:
+        ctx = o.context
+        mine = [l.lower().split() for l in e.role_labels if l.strip()]
+        for f in self._siblings:
+            if f.id == e.id or f.type != e.type:
+                continue
+            for fl in (l.lower().split() for l in f.role_labels if l.strip()):
+                if len(ctx) >= len(fl) and ctx[-len(fl):] == fl and any(len(m) < len(fl) and fl[-len(m):] == m for m in mine) and fl not in mine:
+                    return True
+        return False
+
     def align(self, expected: list, observed: list) -> AlignmentResult:
         cfg = self.cfg
+        self._siblings = list(expected)
         too_short = [e for e in expected if e.type == EntityType.IDENT and e.canonical is not None and len(e.canonical.value) < 4]
         short_ids = {e.id for e in too_short}
         checkable = [e for e in expected if e.type not in NON_MACHINE and e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.id not in short_ids]
         n, m = len(checkable), len(observed)
-        S = [[self._pair_score(checkable[i], observed[j], i, n, j, m) for j in range(m)] for i in range(n)]
+        e_rank, e_cnt = _ranks([e.type for e in checkable])
+        o_rank, o_cnt = _ranks([o.type for o in observed])
+        S = [[self._pair_score(checkable[i], observed[j], e_rank[i], e_cnt[checkable[i].type], o_rank[j], o_cnt[observed[j].type]) for j in range(m)] for i in range(n)]
         NEG = -1e9
         dp = [[0.0] * (m + 1) for _ in range(n + 1)]
         bt = [[None] * (m + 1) for _ in range(n + 1)]
@@ -189,6 +214,9 @@ class Aligner:
         if j is None:
             return EntityResult(e.id, Status.MISMATCH, ["MISSING_IN_TRANSCRIPT"], e.canonical, [], None, ["no compatible observed entity bound"])
         o = observed[j]
+        if (e.type == EntityType.TIME and "no_meridiem" in o.flags and len(o.values) > 1 and e.canonical is not None
+                and e.canonical.hour <= 12 and not re.search(r"[ap]\.?\s?m\b", e.surface, re.I)):
+            o = ObservedEntity(o.type, [o.values[0]], o.token_span, o.context, set(o.flags), o.raw)
         score, aff, pos = S[idx][j]
         margin, _ = self._margin(e, checkable, idx, j, observed, S, n, m, pairs)
         comparable_exp = sum(1 for x in checkable if x.type == e.type)

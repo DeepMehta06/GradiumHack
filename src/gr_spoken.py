@@ -17,6 +17,8 @@ from gr_numwords import DIGIT_WORDS, MONTHS, MONTH_ABBR, ORD_WORDS, SCALES, WORD
 CURRENCY_WORDS = {"rupees": "INR", "rupee": "INR", "rs": "INR", "inr": "INR", "dollars": "USD", "dollar": "USD", "usd": "USD",
                   "euros": "EUR", "euro": "EUR", "eur": "EUR", "pounds": "GBP", "pound": "GBP", "gbp": "GBP"}
 CURRENCY_SYMS = {"₹": "INR", "$": "USD", "€": "EUR", "£": "GBP"}
+CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD"}
+_DOLLAR_WORDS = {"dollar", "dollars"}
 MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
 NEG_WORDS = {"minus", "negative"}
 DIR_WORDS = {"debit": Direction.DEBIT, "dr": Direction.DEBIT, "credit": Direction.CREDIT, "cr": Direction.CREDIT}
@@ -26,7 +28,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
-|(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?![\d,]))
+|(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
 |(?P<mix>(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]+)
@@ -51,7 +53,7 @@ def normalize(text: str) -> str:
     t = text.replace("’", "'")
     t = re.sub(r"\b([apAP])\.\s?[mM]\b\.?", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"(?<=[A-Za-z])-(?=[a-z])", " ", t)
-    t = re.sub(r"\b([ap]) m\b", r"\1m", t)
+    t = re.sub(r"\b([apAP]) ?[mM]\b", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"\bper\s+cent\b", "percent", t, flags=re.I)
     t = re.sub(r"\bRs\.", "Rs", t)
     return t
@@ -231,6 +233,10 @@ class _Parser:
             if k.kind == "word":
                 ctx.append(k.low)
             elif k.kind == "punct" and k.text in ".;":
+                prev = self.t[q - 1] if q >= 1 else None
+                if k.text == "." and prev is not None and prev.kind == "word" and len(prev.text) <= 3 and ctx == []:
+                    q -= 1
+                    continue
                 break
             q -= 1
         return list(reversed(ctx))
@@ -341,9 +347,67 @@ class _Parser:
                 if cands:
                     self.emit(EntityType.DATE, cands, i, i + 1, {"numeric_date"}, k.text)
 
+    TIME_CUES = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
+
+    def _small(self, i, lo, hi):
+        k = self.tk(i)
+        if k is None or k.kind != "word" or not self.free(i):
+            return None
+        v = WORD_NUMS.get(k.low)
+        if v is None or k.low in ("oh", "o") or not (lo <= v <= hi):
+            return None
+        return int(v)
+
+    def _clock_word_time(self, i):
+        prev = self.tk(i - 1)
+        if prev is None or prev.kind != "word" or prev.low not in self.TIME_CUES:
+            return False
+        h = self._small(i, 1, 19)
+        j = i + 1
+        if h is not None and h == 20:
+            h = None
+        if h is None:
+            if self.is_word(i, {"twenty"}) and self.free(i):
+                low = self._small(i + 1, 1, 3)
+                if low is None:
+                    return False
+                h, j = 20 + low, i + 2
+            else:
+                return False
+        if h > 23:
+            return False
+        if self.is_word(j, {"oh", "zero", "o"}) and self.free(j):
+            d = self._small(j + 1, 1, 9)
+            if d is None:
+                return False
+            m, end = d, j + 2
+        else:
+            t = self._small(j, 10, 19)
+            if t is not None:
+                m, end = t, j + 1
+            else:
+                tens = self._small(j, 20, 50)
+                if tens is None or tens % 10:
+                    return False
+                m, end = tens, j + 1
+                u = self._small(j + 1, 1, 9)
+                if u is not None:
+                    m, end = tens + u, j + 2
+        nxt = self.tk(end)
+        if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm", "o'clock", "oclock"):
+            return False
+        if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low == "percent"):
+            return False
+        if nxt is not None and nxt.kind == "sym":
+            return False
+        self._emit_time(h, m, None, i, end)
+        return True
+
     def times(self):
         for i, k in enumerate(self.t):
             if not self.free(i):
+                continue
+            if k.kind == "word" and self._clock_word_time(i):
                 continue
             if k.kind == "time":
                 h, m = map(int, k.text.split(":"))
@@ -439,12 +503,16 @@ class _Parser:
             return "," not in k.text and "." not in k.text
         if k.kind == "word":
             if k.low in DIGIT_WORDS and k.low != "oh":
+                nxt = self.tk(i + 1)
+                if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ
+                                                               or nxt.low in MINOR_WORDS or nxt.low == "percent"):
+                    return False
                 return not self._after_point(i)
             if len(k.text) == 1 and k.text.isupper():
                 return True
             if k.text.isupper() and 2 <= len(k.text) <= 6 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa"):
                 nxt = self.tk(i + 1)
-                return nxt is not None and nxt.kind in ("num", "mix") and "," not in nxt.text
+                return nxt is not None and nxt.kind in ("num", "mix", "alnum") and "," not in nxt.text
         return False
 
     def _after_point(self, i):
@@ -498,7 +566,17 @@ class _Parser:
                 self.emit(EntityType.PERCENT, [Percent(value, places)], a, e + 1, flags | {"percent"})
                 i = e + 1
                 continue
-            if cur_code is None and self.is_word(e, set(CURRENCY_WORDS)) and self.free(e):
+            if cur_code is None and self.is_word(e, set(CURRENCY_ADJ)) and self.free(e) and self.is_word(e + 1, _DOLLAR_WORDS) and self.free(e + 1):
+                cur_code = CURRENCY_ADJ[self.t[e].low]
+                e += 2
+                flags.add("currency_word")
+                r2 = self._minor(e)
+                if r2:
+                    frac, e = r2
+                    value += frac
+                    places = max(places, 2)
+                    flags.add("minor_unit")
+            elif cur_code is None and self.is_word(e, set(CURRENCY_WORDS)) and self.free(e):
                 cur_code = CURRENCY_WORDS[self.t[e].low]
                 e += 1
                 flags.add("currency_word")
@@ -517,7 +595,7 @@ class _Parser:
                     flags.add("minor_unit")
             neg = False
             q = a - 1
-            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-")):
+            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
                 neg = True
                 a = q
                 flags.add("sign_word")

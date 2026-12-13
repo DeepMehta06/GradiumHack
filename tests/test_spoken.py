@@ -161,3 +161,10 @@ class TestRealStt2(unittest.TestCase):
     def test_dr_cr_direction_after_minor(self):
         m = [o for o in parse_spoken("debit, 63,298 rupees and 33 pays debit.") if o.type == T.MONEY][0].values[0]
         self.assertEqual((m.amount, m.direction), (D("63298.33"), Direction.DEBIT))
+
+
+class TestHyphenatedIdentAfterPrefix(unittest.TestCase):
+    def test_uppercase_prefix_joins_hyphenated_digit_group(self):
+        from gr_spoken import parse_spoken
+        obs = [o for o in parse_spoken("number INV 202-600-417. bill to Priya") if o.type.value == "ident"]
+        self.assertEqual([o.values[0].value for o in obs], ["INV202600417"])

@@ -38,6 +38,22 @@ LABELS = [
     ("rate of interest", "interest_rate", True, "percent", ["rate of interest", "rate", "interest"]),
     ("invoice no", "invoice_number", True, "ident", ["invoice number", "invoice"]),
     ("invoice number", "invoice_number", True, "ident", ["invoice number", "invoice"]),
+    ("invoice id", "invoice_number", True, "ident", ["invoice number", "invoice"]),
+    ("bill no", "invoice_number", True, "ident", ["bill number", "bill"]),
+    ("bill number", "invoice_number", True, "ident", ["bill number", "bill"]),
+    ("po number", "po_number", True, "ident", ["purchase order number", "purchase order"]),
+    ("po no", "po_number", True, "ident", ["purchase order number", "purchase order"]),
+    ("purchase order", "po_number", True, "ident", ["purchase order number", "purchase order"]),
+    ("order number", "order_number", True, "ident", ["order number", "order"]),
+    ("order no", "order_number", True, "ident", ["order number", "order"]),
+    ("receipt no", "receipt_number", True, "ident", ["receipt number", "receipt"]),
+    ("total due", "invoice_total", True, "money", ["total due", "total"]),
+    ("total", "invoice_total", True, "money", ["total"]),
+    ("sales tax", "tax", True, "money", ["sales tax", "tax"]),
+    ("vat", "tax", True, "money", ["vat", "tax"]),
+    ("date of issue", "issue_date", True, "date", ["date of issue", "issued"]),
+    ("issued", "issue_date", True, "date", ["issued"]),
+    ("due", "due_date", True, "date", ["due date", "due"]),
     ("account no", "account_number", True, "ident", ["account number", "account"]),
     ("account number", "account_number", True, "ident", ["account number", "account"]),
     ("a/c no", "account_number", True, "ident", ["account number", "account"]),
@@ -60,18 +76,51 @@ LABELS = [
 ]
 LABELS.sort(key=lambda r: -len(r[0]))
 
-CUR_SYM = {"₹": "INR", "rs": "INR", "inr": "INR", "$": "USD", "usd": "USD", "€": "EUR", "eur": "EUR", "£": "GBP", "gbp": "GBP"}
+CUR_SYM = {"₹": "INR", "rs": "INR", "inr": "INR", "$": "USD", "usd": "USD", "us$": "USD", "€": "EUR", "eur": "EUR", "£": "GBP", "gbp": "GBP",
+           "euro": "EUR", "euros": "EUR", "a$": "AUD", "au$": "AUD", "aud": "AUD", "c$": "CAD", "ca$": "CAD", "cad": "CAD"}
 NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!,?\d)|\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?(?!,?\d)|\d+(?:\.\d+)?"
-CUR = r"(?:₹|Rs\.?|INR|\$|USD|€|EUR|£|GBP)"
-MONEY_RE = re.compile(rf"(?P<lp>\()?\s*(?P<sign>[-−–])?\s*(?:(?P<c1>{CUR})\s*)?(?P<n>{NUM})(?:\s*(?P<c2>{CUR}))?\s*(?P<rp>\))?(?:\s*(?P<dir>Dr|Cr|DR|CR)\b\.?)?", re.I)
+CUR = r"(?:₹|\$|€|£|(?<![A-Za-z$])(?:Rs\.?|INR|AU\$|CA\$|US\$|A\$|C\$|USD|AUD|CAD|EUR|GBP|euros?)(?![A-Za-z]))"
+MULT_WORDS = {"thousand": 3, "million": 6, "mn": 6, "billion": 9, "bn": 9, "lakh": 5, "lakhs": 5, "lac": 5, "lacs": 5, "crore": 7, "crores": 7}
+MULT_LETTERS = {"k": 3, "m": 6, "b": 9}
+MONEY_RE = re.compile(rf"(?P<lp>\()?\s*(?P<sign>[-−–])?\s*(?:(?P<c1>{CUR})\s*)?(?P<n>{NUM})(?:\s*(?P<mw>billion|bn|million|mn|thousand|crores?|lakhs?|lacs?)\b|(?P<ms>[BMK])\b)?(?:\s*(?P<c2>{CUR}))?\s*(?P<rp>\))?(?:\s*(?P<dir>Dr|Cr|DR|CR)\b\.?)?", re.I)
+FOREIGN_NUM_RE = re.compile(r"(?<![\w.,])(?:\d{1,3}(?:[.\u00a0\u202f' ]\d{3})+,\d+|\d+,\d{1,2})(?!\d|,\d)")
 PCT_RE = re.compile(r"(?P<n>\d+(?:\.\d+)?)\s*%")
-TIME_RE = re.compile(r"\b(?P<h>\d{1,2}):(?P<m>\d{2})\s*(?P<mer>am|pm|a\.m\.|p\.m\.)?", re.I)
-DATE_NUM_RE = re.compile(r"\b(?P<a>\d{1,2})[/\-.](?P<b>\d{1,2})[/\-.](?P<y>\d{4}|\d{2})\b")
+TIME_RE = re.compile(r"(?<![\d:])\b(?P<h>\d{1,2}):(?P<m>\d{2})(?![\d:]|[,.]\d)\s*(?P<mer>am|pm|a\.m\.|p\.m\.)?", re.I)
+TIME_HOUR_RE = re.compile(r"(?<![\d:.,/-])\b(?P<h>\d{1,2})\s*(?P<mer>am|pm|a\.m\.|p\.m\.)(?![\w])", re.I)
+DATE_NUM_RE = re.compile(r"(?<![\w./-])(?P<a>\d{1,2})[/\-.](?P<b>\d{1,2})[/\-.](?P<y>\d{4}|\d{2})(?![\w]|[./-]\d)")
 DATE_ISO_RE = re.compile(r"\b(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})\b")
 _MON = "|".join(sorted(set(MONTHS) | set(MONTH_ABBR), key=len, reverse=True))
 DATE_DMY_TXT = re.compile(rf"\b(?P<d>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<mon>{_MON})[a-z]*\.?,?\s+(?P<y>\d{{4}})\b", re.I)
 DATE_MDY_TXT = re.compile(rf"\b(?P<mon>{_MON})[a-z]*\.?\s+(?P<d>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y>\d{{4}})\b", re.I)
+_money_phrases = sorted({p for p, _r, _c, t, _s in LABELS if t == "money"}, key=len, reverse=True)
+PROSE_MONEY_LABEL = re.compile(r"\b(" + "|".join(re.escape(p) for p in _money_phrases) + r")\s*[:\-]?\s*$", re.I)
+PROSE_ID_RE = re.compile(
+    r"\b(?P<lab>invoice(?:\s+(?:no\.?|number))?|account(?:\s+(?:no\.?|number|ending(?:\s+in)?))?|acct(?:\s+no\.?)?|ref(?:erence|\.)?(?:\s+(?:no\.?|number|code))?"
+    r"|confirmation(?:\s+(?:code|no\.?|number))?|ticket(?:\s+id)?|order(?:\s+(?:no\.?|number|id))?|member\s+id|group\s*#|pin)"
+    r"\s*[:#]?\s*#?(?P<id>[A-Za-z0-9][A-Za-z0-9\-/]{3,}(?:[ ]\d{2,4}(?![\w%:]|\.\d|\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|am|pm|st|nd|rd|th|units?|items?|pcs|kg|mg)))*)", re.I)
+PROSE_OTP_RE = re.compile(r"\b(?P<lab>otp)\s*[:#]?\s*(?P<id>\d{3}\s?\d{3})\b", re.I)
+ID_ROLES = {"invoice": ("invoice_number", ["invoice number", "invoice"]), "account": ("account_number", ["account number", "account"]),
+            "acct": ("account_number", ["account number", "account"]), "ref": ("reference", ["reference", "ref"]),
+            "confirmation": ("confirmation_code", ["confirmation code", "confirmation"]), "ticket": ("ticket_id", ["ticket id", "ticket"]),
+            "order": ("order_number", ["order number", "order"]), "member": ("member_id", ["member id", "member"]),
+            "group": ("group_id", ["group number", "group"]), "pin": ("pin", ["pin"]), "otp": ("otp", ["otp", "code"])}
+DIGIT_TOKEN_RE = re.compile(r"\S*\d\S*")
+MIDLINE_LABEL_RE = re.compile(r"\s{2,}([A-Za-z][A-Za-z0-9 /.&#-]{0,38}?)\s*(?:(?<!\d):|:(?!\d))\s*(.*)$")
+_NUMCELL = r"\d[\d,]*(?:\.\d+)?"
+WS_ROW_RE = re.compile(rf"\s{{2,}}(?P<q>{_NUMCELL})\s{{2,}}(?P<u>{_NUMCELL})\s{{2,}}(?P<a>{_NUMCELL})\s*$")
+WS_HEADER_RE = re.compile(r"(?i)^(?=.*\b(?:qty|quantity)\b)(?=.*\b(?:unit\s*price|price|rate)\b)(?=.*\b(?:amount|total)\b)")
+DOC_CURRENCY_MARKERS = (("INR", r"₹|\bINR\b|\bRs\.?(?=\s*\d)"), ("EUR", r"€|\bEUR\b"), ("GBP", r"£|\bGBP\b"), ("USD", r"\bUSD\b"))
 ABBREVS = {r"\bA/c\b": ("account", "A/c"), r"\bLtd\.?": ("limited", "Ltd"), r"\bPvt\.?": ("private", "Pvt"), r"\bp\.a\.": ("per annum", "p.a.")}
+
+
+class _Cell:
+    """Minimal match-like wrapper so table cells reuse the money handler."""
+
+    def __init__(self, n: str):
+        self._n = n
+
+    def group(self, name: str):
+        return self._n if name == "n" else None
 
 
 @dataclass
@@ -99,13 +148,31 @@ class Document:
 
 
 def _norm_label(s: str) -> str:
-    return re.sub(r"[^a-z/ ]", "", s.lower()).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z/ ]", "", s.lower().replace("#", " no"))).strip()
+
+
+LABEL_BLOCKERS = frozenset({"qty", "quantity", "items", "item", "count", "pcs", "units", "unit", "id", "no", "number", "card", "rate", "percent", "points", "pax",
+                            "tel", "phone", "fax", "code", "type", "mode", "method", "terms", "days", "period", "ref", "reference"})
+PRE_TAX_WORDS = frozenset({"excl", "excluding", "exclusive", "ex", "before", "pre"})
+LABEL_ONLY_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /.&#()-]{0,38}?)\s*:?\s*$")
+_VAL_NUM = r"(?:RM|Rs\.?|\$|€|£|₹|USD|INR|EUR|GBP|AUD|CAD)?\s*[-(]?\d[\d,]*(?:\.\d+)?\)?\s*(?:%|SR|CR|DR|Cr|Dr)?"
+VALUE_LINE_RE = {
+    "money": re.compile(rf"^\s*:?\s*{_VAL_NUM}\s*$", re.I),
+    "percent": re.compile(rf"^\s*:?\s*{_VAL_NUM}\s*$", re.I),
+    "date": re.compile(r"^\s*:?\s*(?:\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})(?:\s+[\d:]+\s*(?:AM|PM)?)?\s*$", re.I),
+    "ident": re.compile(r"^\s*:?\s*[A-Za-z0-9][A-Za-z0-9\-/]{3,29}\s*$"),
+}
 
 
 def match_label(label: str):
     n = _norm_label(label)
     for phrase, role, crit, etype, spoken in LABELS:
+        extra = set(n.split()) - set(phrase.split())
+        if extra & LABEL_BLOCKERS:
+            continue
         if n == phrase or n.endswith(" " + phrase) or n.startswith(phrase + " ") or phrase in n.split("/") or n == phrase.replace("/", ""):
+            if role == "invoice_total" and extra & PRE_TAX_WORDS:
+                return "subtotal", crit, etype, [n] + spoken
             return role, crit, etype, spoken
     return None
 
@@ -114,12 +181,27 @@ def split_blocks(text: str) -> list:
     blocks = []
     pos = 0
     header = None
+    ws_table = False
+    pending = None
     for line in text.split("\n"):
         start, end = pos, pos + len(line)
         pos = end + 1
         if not line.strip():
+            ws_table = False
+            pending = None
             continue
+        prev, pending = pending, None
         b = Block(len(blocks), start, end, line)
+        if ws_table and WS_ROW_RE.search(line):
+            b.role = "ws_table_row"
+            blocks.append(b)
+            continue
+        ws_table = False
+        if ":" not in line and WS_HEADER_RE.search(line):
+            b.role = "table_header"
+            ws_table = True
+            blocks.append(b)
+            continue
         if "|" in line and line.count("|") >= 2:
             cols = [c.strip() for c in line.split("|")]
             if header is None:
@@ -132,7 +214,27 @@ def split_blocks(text: str) -> list:
             blocks.append(b)
             continue
         header = None
-        m = re.match(r"^\s*([A-Za-z][A-Za-z0-9 /.&-]{0,38}?)\s*:\s*(.*)$", line)
+        if prev is not None and prev[2][2] in VALUE_LINE_RE and VALUE_LINE_RE[prev[2][2]].match(line):
+            lab_text, lab_start, hit = prev
+            b.label = lab_text.strip()
+            b.label_span = (lab_start, lab_start + len(lab_text))
+            colon = re.match(r"\s*:?\s*", line)
+            b.value_start = colon.end()
+            b.role, b.critical_hint, b.expected_type, b.role_labels = hit[0], hit[1], hit[2], list(hit[3])
+            if b.label.lower() not in b.role_labels:
+                b.role_labels = [b.label.lower()] + b.role_labels
+            blocks.append(b)
+            continue
+        lo = LABEL_ONLY_RE.match(line)
+        hit_lo = match_label(lo.group(1)) if lo and not re.search(r"\d", line) else None
+        pending = (line.strip(), start + len(line) - len(line.lstrip()), hit_lo) if hit_lo else None
+        m = re.match(r"^\s*([A-Za-z][A-Za-z0-9 /.&#-]{0,38}?)\s*(?:(?<!\d):|:(?!\d))\s*(.*)$", line)
+        if m and re.search(r"[.!?]\s+\S", m.group(1)):
+            m = None
+        if not (m and m.group(2).strip() and match_label(m.group(1))):
+            m2 = MIDLINE_LABEL_RE.search(line)
+            if m2 and m2.group(2).strip() and match_label(m2.group(1)):
+                m = m2
         if m and m.group(2).strip():
             b.label = m.group(1).strip()
             b.label_span = (start + m.start(1), start + m.end(1))
@@ -166,7 +268,9 @@ class Extractor:
     def __init__(self, text: str, config: DocumentConfig):
         self.text = text
         self.cfg = config
-        self.ev = {"inr_evidence": bool(re.search(r"₹|\bINR\b", text)), "dates_day_gt12": 0}
+        codes = [c for c, rx in DOC_CURRENCY_MARKERS if re.search(rx, text)]
+        self.ev = {"inr_evidence": bool(re.search(r"₹|\bINR\b", text)), "dates_day_gt12": 0,
+                   "doc_currency": codes[0] if len(codes) == 1 and "$" not in text else None}
         self.blocks = split_blocks(text)
         self.entities: list = []
         self._n = 0
@@ -203,6 +307,13 @@ class Extractor:
         def take(a, z):
             taken.append((a, z))
 
+        if b.role == "ws_table_row":
+            m = WS_ROW_RE.search(line)
+            for grp, role, labels in (("u", "line_unit_price", ["unit price", "price"]), ("a", "line_amount", ["amount", "total"])):
+                a_, z_ = m.start(grp), m.end(grp)
+                take(a_, z_)
+                self._money(b, base, a_, z_, _Cell(m.group(grp)), "", None, (role, True, "money", labels))
+            return
         if b.expected_type in ("ident", "name"):
             value = line[vstart:].strip()
             va = vstart + (len(line[vstart:]) - len(line[vstart:].lstrip()))
@@ -220,6 +331,12 @@ class Extractor:
                 if free(a, z):
                     take(a, z)
                     self._date(b, base, a, z, m, kind)
+        for m in FOREIGN_NUM_RE.finditer(sect):
+            a, z = off + m.start(), off + m.end()
+            if free(a, z):
+                take(a, z)
+                self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], None, b, Interp.AMBIGUOUS, [],
+                          ["decimal comma or non-English digit grouping: the value is not interpreted and not verified"], crit=True)
         for m in PCT_RE.finditer(sect):
             a, z = off + m.start(), off + m.end()
             if free(a, z):
@@ -227,7 +344,14 @@ class Extractor:
                 self._new(EntityType.PERCENT, (base + a, base + z), line[a:z], Percent(_dec(m.group("n")), _scale(m.group("n"))), b)
         for m in TIME_RE.finditer(sect):
             a, z = off + m.start(), off + m.end()
+            while z > a and line[z - 1].isspace():
+                z -= 1
             if free(a, z) and int(m.group("m")) < 60 and int(m.group("h")) < 24:
+                take(a, z)
+                self._time(b, base, a, z, m)
+        for m in TIME_HOUR_RE.finditer(sect):
+            a, z = off + m.start(), off + m.end()
+            if free(a, z) and 1 <= int(m.group("h")) <= 12:
                 take(a, z)
                 self._time(b, base, a, z, m)
         for m in MONEY_RE.finditer(sect):
@@ -236,23 +360,62 @@ class Extractor:
                 a += 1
             while z > a and line[z - 1].isspace():
                 z -= 1
+            neg_override = None
+            if m.group("sign"):
+                before = line[:off + m.start("sign")].rstrip()[-1:]
+                if before and (before.isalnum() or before in ")%"):
+                    a = off + m.end("sign")
+                    while a < z and line[a].isspace():
+                        a += 1
+                    neg_override = False
             if not free(a, z):
+                continue
+            n0 = off + m.start("n")
+            if not m.group("c1") and n0 > 0 and line[n0 - 1].isalnum():
                 continue
             c = (m.group("c1") or m.group("c2") or "")
             monetary_role = b.expected_type == "money" or b.role in ("table_row",)
-            if not c and not monetary_role:
+            prose = None
+            if not monetary_role:
+                ph = PROSE_MONEY_LABEL.search(line[max(0, a - 40):a])
+                prose = match_label(ph.group(1)) if ph else None
+            if not c and not monetary_role and not m.group("dir") and prose is None:
                 continue
-            if not c and re.fullmatch(r"\d{4}", m.group("n")) and not monetary_role:
+            if not c and re.fullmatch(r"\d{4}", m.group("n")) and not monetary_role and not m.group("dir"):
                 continue
             take(a, z)
-            self._money(b, base, a, z, m, c)
-        if b.role == "table_row":
-            pass
+            self._money(b, base, a, z, m, c, neg_override, prose)
+        self._prose_idents(b, base, line, free, take)
         self._abbrevs(b, base, line, taken)
 
-    def _money(self, b, base, a, z, m, cur_text):
+    def _prose_idents(self, b, base, line, free, take):
+        if b.expected_type in ("money", "percent", "date", "time"):
+            return
+        for rx in (PROSE_ID_RE, PROSE_OTP_RE):
+            for m in rx.finditer(line):
+                value = m.group("id").rstrip("-/")
+                if not re.search(r"\d", value) or len(value) < 4:
+                    continue
+                a, z = m.start("id"), m.start("id") + len(value)
+                if a > 0 and line[a - 1] == "#":
+                    a -= 1
+                if not free(a, z):
+                    continue
+                take(a, z)
+                first = re.split(r"[\s.#]+", m.group("lab").strip().lower())[0]
+                role, labels = next((v for k, v in ID_ROLES.items() if first.startswith(k)), ("identifier", [first]))
+                canon = Ident(re.sub(r"[\s\-/]", "", value).upper())
+                self._new(EntityType.IDENT, (base + a, base + z), value, canon, b, crit=True, labels=labels, role=role)
+
+    def _money(self, b, base, a, z, m, cur_text, neg_override=None, prose=None):
         n = m.group("n")
         neg = bool(m.group("sign")) or bool(m.group("lp") and m.group("rp"))
+        if neg_override is not None:
+            neg = neg_override
+        mult_key = (m.group("mw") or m.group("ms") or "").lower()
+        exp = MULT_WORDS.get(mult_key) if m.group("mw") else MULT_LETTERS.get(mult_key, 0)
+        amount = _dec(n) * (Decimal(10) ** (exp or 0))
+        places = max(0, _scale(n) - (exp or 0))
         d = m.group("dir")
         direction = Direction.NONE if not d else (Direction.DEBIT if d.lower() == "dr" else Direction.CREDIT)
         key = cur_text.lower().rstrip(".") if cur_text else ""
@@ -275,17 +438,32 @@ class Extractor:
                 code = self.cfg.default_currency
                 interp = Interp.ASSUMED_FROM_CONFIG
                 evid.append(f"no currency marker; config.default_currency={code}")
+            elif self.ev["doc_currency"]:
+                code = self.ev["doc_currency"]
+                evid.append(f"no marker on this amount; every currency marker in the document is {code}")
             else:
                 code = None
+        if d and d.lower() == "cr" and "," not in n and _scale(n) != 2:
+            code = None
+            evid.append("'Cr' after a short amount may mean crore or credit; not interpreted")
+        if neg_override is False and not any(0 <= (base + a) - e.span[1] <= 3 for e in self.entities):
+            code = None
+            evid.append("one end of a range has no currency marker; the range is not interpreted")
         if code is None:
             interp = Interp.AMBIGUOUS
             evid.append("currency not established by marker, document evidence or config")
             cands = []
-        canon = None if interp is Interp.AMBIGUOUS else Money(_dec(n), code, neg, direction, _scale(n))
+        canon = None if interp is Interp.AMBIGUOUS else Money(amount, code, neg, direction, places)
         if interp is Interp.AMBIGUOUS:
             canon = None
-            cands = [Money(_dec(n), None, neg, direction, _scale(n))]
-        self._new(EntityType.MONEY, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid)
+            cands = [Money(amount, None, neg, direction, places)]
+        if neg_override is False and m.group("sign"):
+            evid.append("dash between two amounts read as a range, not a minus sign")
+        if prose is not None:
+            self._new(EntityType.MONEY, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid,
+                      labels=list(prose[3]), role=prose[0])
+        else:
+            self._new(EntityType.MONEY, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid)
 
     def _date(self, b, base, a, z, m, kind):
         evid, interp, cands, canon = [], Interp.RESOLVED, [], None
@@ -337,7 +515,7 @@ class Extractor:
         self._new(EntityType.DATE, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid)
 
     def _time(self, b, base, a, z, m):
-        h, mi = int(m.group("h")), int(m.group("m"))
+        h, mi = int(m.group("h")), int(m.groupdict().get("m") or 0)
         mer = (m.group("mer") or "").lower().replace(".", "")
         if mer:
             h = h % 12 + (12 if mer == "pm" else 0)
@@ -352,6 +530,20 @@ class Extractor:
 
 def extract(text: str, config: Optional[DocumentConfig] = None) -> Document:
     return Extractor(text, config or DocumentConfig()).run()
+
+
+def uncovered_tokens(doc: Document) -> list:
+    """Digit-bearing tokens that no entity covers: text the verifier will not check, reported so absence is never read as success."""
+    spans = [e.span for e in doc.entities]
+    out = []
+    for m in DIGIT_TOKEN_RE.finditer(doc.text):
+        digits = [i for i in range(m.start(), m.end()) if doc.text[i].isdigit()]
+        if all(any(s0 <= i < s1 for s0, s1 in spans) for i in digits):
+            continue
+        tok = m.group().strip(".,;:()[]{}\"'`")
+        if tok:
+            out.append({"text": tok, "start": m.start()})
+    return out
 
 
 def plan_chunks(doc: Document, run_cfg: Optional[RunConfig] = None, max_entities: int = 6) -> list:

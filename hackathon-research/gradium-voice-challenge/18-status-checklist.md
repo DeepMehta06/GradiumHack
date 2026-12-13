@@ -34,3 +34,18 @@ Last updated 2026-12-13. Unit tests: 98 passing (`run_tests.ps1`). Tests that to
 - Aligner: spurious VALUE_BELONGS_TO_OTHER_ENTITY code when an assumption note existed. Fixed.
 - Generator: negative balances, short account numbers. Fixed before sealed test was regenerated (sealed test unread).
 - Credits: measured STT ~2.3 credits/s (set to 2.5 conservative); devbench1 15,252 + devbench2 3,743 credits of the 34,000 dev cap.
+
+## Extraction check on the contest's passages.jsonl (13 Dec 2026, run in the notebook, zero credits)
+
+Run on the 30 provided passages before any fix: entities found in 12 of 30, 34 entities total, ~153 digit-bearing tokens uncovered. Defects found:
+- Money magnitude suffix dropped ("$1.84B" extracted as $1.84) and an en-dash range read as a minus sign. This was a silent wrong value.
+- Currency-less statement amounts, DR/CR direction, prose-embedded invoice/account/reference IDs, and bare IDs missed.
+- A report with zero extracted entities read as "All critical entities verified: yes".
+
+Fixed in source (115 tests passing; dev/val extraction unchanged: 0 missed, 0 wrong, 0 spurious; controls 0 false alarms):
+- B/M/K, bn/mn, million/billion/thousand, lakh/crore suffixes folded into the amount; en-dash between two amounts is a range.
+- Currency-less amounts accepted when followed by Dr/Cr or preceded by a known money label; role taken from the prose label.
+- Prose IDs (invoice, account/account ending, reference, confirmation, ticket, order, member, group, PIN, OTP) become IDENT entities.
+- Every report and preview lists digit-bearing text that is NOT checked; zero extracted entities is reported as "nothing was verified".
+- Not done, by design: year-less dates (Nov 20, 11/19), phone numbers, drug doses, equations, code and paths. They show up in the not-checked list. Adding them needs live calibration, not just code.
+The fixed module must be re-uploaded to the notebook and the passages re-checked there.

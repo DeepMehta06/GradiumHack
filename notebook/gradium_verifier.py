@@ -876,6 +876,8 @@ from typing import Optional
 CURRENCY_WORDS = {"rupees": "INR", "rupee": "INR", "rs": "INR", "inr": "INR", "dollars": "USD", "dollar": "USD", "usd": "USD",
                   "euros": "EUR", "euro": "EUR", "eur": "EUR", "pounds": "GBP", "pound": "GBP", "gbp": "GBP"}
 CURRENCY_SYMS = {"₹": "INR", "$": "USD", "€": "EUR", "£": "GBP"}
+CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD"}
+_DOLLAR_WORDS = {"dollar", "dollars"}
 MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
 NEG_WORDS = {"minus", "negative"}
 DIR_WORDS = {"debit": Direction.DEBIT, "dr": Direction.DEBIT, "credit": Direction.CREDIT, "cr": Direction.CREDIT}
@@ -885,7 +887,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
-|(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?![\d,]))
+|(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
 |(?P<mix>(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]+)
@@ -910,7 +912,7 @@ def normalize(text: str) -> str:
     t = text.replace("’", "'")
     t = re.sub(r"\b([apAP])\.\s?[mM]\b\.?", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"(?<=[A-Za-z])-(?=[a-z])", " ", t)
-    t = re.sub(r"\b([ap]) m\b", r"\1m", t)
+    t = re.sub(r"\b([apAP]) ?[mM]\b", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"\bper\s+cent\b", "percent", t, flags=re.I)
     t = re.sub(r"\bRs\.", "Rs", t)
     return t
@@ -1091,6 +1093,10 @@ class _Parser:
             if k.kind == "word":
                 ctx.append(k.low)
             elif k.kind == "punct" and k.text in ".;":
+                prev = self.t[q - 1] if q >= 1 else None
+                if k.text == "." and prev is not None and prev.kind == "word" and len(prev.text) <= 3 and ctx == []:
+                    q -= 1
+                    continue
                 break
             q -= 1
         return list(reversed(ctx))
@@ -1201,9 +1207,67 @@ class _Parser:
                 if cands:
                     self.emit(EntityType.DATE, cands, i, i + 1, {"numeric_date"}, k.text)
 
+    TIME_CUES = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
+
+    def _small(self, i, lo, hi):
+        k = self.tk(i)
+        if k is None or k.kind != "word" or not self.free(i):
+            return None
+        v = WORD_NUMS.get(k.low)
+        if v is None or k.low in ("oh", "o") or not (lo <= v <= hi):
+            return None
+        return int(v)
+
+    def _clock_word_time(self, i):
+        prev = self.tk(i - 1)
+        if prev is None or prev.kind != "word" or prev.low not in self.TIME_CUES:
+            return False
+        h = self._small(i, 1, 19)
+        j = i + 1
+        if h is not None and h == 20:
+            h = None
+        if h is None:
+            if self.is_word(i, {"twenty"}) and self.free(i):
+                low = self._small(i + 1, 1, 3)
+                if low is None:
+                    return False
+                h, j = 20 + low, i + 2
+            else:
+                return False
+        if h > 23:
+            return False
+        if self.is_word(j, {"oh", "zero", "o"}) and self.free(j):
+            d = self._small(j + 1, 1, 9)
+            if d is None:
+                return False
+            m, end = d, j + 2
+        else:
+            t = self._small(j, 10, 19)
+            if t is not None:
+                m, end = t, j + 1
+            else:
+                tens = self._small(j, 20, 50)
+                if tens is None or tens % 10:
+                    return False
+                m, end = tens, j + 1
+                u = self._small(j + 1, 1, 9)
+                if u is not None:
+                    m, end = tens + u, j + 2
+        nxt = self.tk(end)
+        if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm", "o'clock", "oclock"):
+            return False
+        if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low == "percent"):
+            return False
+        if nxt is not None and nxt.kind == "sym":
+            return False
+        self._emit_time(h, m, None, i, end)
+        return True
+
     def times(self):
         for i, k in enumerate(self.t):
             if not self.free(i):
+                continue
+            if k.kind == "word" and self._clock_word_time(i):
                 continue
             if k.kind == "time":
                 h, m = map(int, k.text.split(":"))
@@ -1299,12 +1363,16 @@ class _Parser:
             return "," not in k.text and "." not in k.text
         if k.kind == "word":
             if k.low in DIGIT_WORDS and k.low != "oh":
+                nxt = self.tk(i + 1)
+                if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ
+                                                               or nxt.low in MINOR_WORDS or nxt.low == "percent"):
+                    return False
                 return not self._after_point(i)
             if len(k.text) == 1 and k.text.isupper():
                 return True
             if k.text.isupper() and 2 <= len(k.text) <= 6 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa"):
                 nxt = self.tk(i + 1)
-                return nxt is not None and nxt.kind in ("num", "mix") and "," not in nxt.text
+                return nxt is not None and nxt.kind in ("num", "mix", "alnum") and "," not in nxt.text
         return False
 
     def _after_point(self, i):
@@ -1358,7 +1426,17 @@ class _Parser:
                 self.emit(EntityType.PERCENT, [Percent(value, places)], a, e + 1, flags | {"percent"})
                 i = e + 1
                 continue
-            if cur_code is None and self.is_word(e, set(CURRENCY_WORDS)) and self.free(e):
+            if cur_code is None and self.is_word(e, set(CURRENCY_ADJ)) and self.free(e) and self.is_word(e + 1, _DOLLAR_WORDS) and self.free(e + 1):
+                cur_code = CURRENCY_ADJ[self.t[e].low]
+                e += 2
+                flags.add("currency_word")
+                r2 = self._minor(e)
+                if r2:
+                    frac, e = r2
+                    value += frac
+                    places = max(places, 2)
+                    flags.add("minor_unit")
+            elif cur_code is None and self.is_word(e, set(CURRENCY_WORDS)) and self.free(e):
                 cur_code = CURRENCY_WORDS[self.t[e].low]
                 e += 1
                 flags.add("currency_word")
@@ -1377,7 +1455,7 @@ class _Parser:
                     flags.add("minor_unit")
             neg = False
             q = a - 1
-            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-")):
+            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
                 neg = True
                 a = q
                 flags.add("sign_word")
@@ -1511,7 +1589,7 @@ def compare(exp, obs) -> list:
     return ["UNSUPPORTED_TYPE"]
 
 
-# ===== gr_extract (1/4) =====
+# ===== gr_extract (1/5) =====
 """Rule-based document understanding and typed entity extraction.
 
 Ambiguous dates and currencies are never resolved silently: they become Interp.AMBIGUOUS (with candidates) unless the
@@ -1524,6 +1602,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Optional
 
 
+# ===== gr_extract (2/5) =====
 # label phrase -> (role, critical, expected type or None, spoken label variants)
 LABELS = [
     ("invoice total", "invoice_total", True, "money", ["invoice total", "total"]),
@@ -1548,6 +1627,22 @@ LABELS = [
     ("rate of interest", "interest_rate", True, "percent", ["rate of interest", "rate", "interest"]),
     ("invoice no", "invoice_number", True, "ident", ["invoice number", "invoice"]),
     ("invoice number", "invoice_number", True, "ident", ["invoice number", "invoice"]),
+    ("invoice id", "invoice_number", True, "ident", ["invoice number", "invoice"]),
+    ("bill no", "invoice_number", True, "ident", ["bill number", "bill"]),
+    ("bill number", "invoice_number", True, "ident", ["bill number", "bill"]),
+    ("po number", "po_number", True, "ident", ["purchase order number", "purchase order"]),
+    ("po no", "po_number", True, "ident", ["purchase order number", "purchase order"]),
+    ("purchase order", "po_number", True, "ident", ["purchase order number", "purchase order"]),
+    ("order number", "order_number", True, "ident", ["order number", "order"]),
+    ("order no", "order_number", True, "ident", ["order number", "order"]),
+    ("receipt no", "receipt_number", True, "ident", ["receipt number", "receipt"]),
+    ("total due", "invoice_total", True, "money", ["total due", "total"]),
+    ("total", "invoice_total", True, "money", ["total"]),
+    ("sales tax", "tax", True, "money", ["sales tax", "tax"]),
+    ("vat", "tax", True, "money", ["vat", "tax"]),
+    ("date of issue", "issue_date", True, "date", ["date of issue", "issued"]),
+    ("issued", "issue_date", True, "date", ["issued"]),
+    ("due", "due_date", True, "date", ["due date", "due"]),
     ("account no", "account_number", True, "ident", ["account number", "account"]),
     ("account number", "account_number", True, "ident", ["account number", "account"]),
     ("a/c no", "account_number", True, "ident", ["account number", "account"]),
@@ -1570,18 +1665,52 @@ LABELS = [
 ]
 LABELS.sort(key=lambda r: -len(r[0]))
 
-CUR_SYM = {"₹": "INR", "rs": "INR", "inr": "INR", "$": "USD", "usd": "USD", "€": "EUR", "eur": "EUR", "£": "GBP", "gbp": "GBP"}
+CUR_SYM = {"₹": "INR", "rs": "INR", "inr": "INR", "$": "USD", "usd": "USD", "us$": "USD", "€": "EUR", "eur": "EUR", "£": "GBP", "gbp": "GBP",
+           "euro": "EUR", "euros": "EUR", "a$": "AUD", "au$": "AUD", "aud": "AUD", "c$": "CAD", "ca$": "CAD", "cad": "CAD"}
 NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!,?\d)|\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?(?!,?\d)|\d+(?:\.\d+)?"
-CUR = r"(?:₹|Rs\.?|INR|\$|USD|€|EUR|£|GBP)"
-MONEY_RE = re.compile(rf"(?P<lp>\()?\s*(?P<sign>[-−–])?\s*(?:(?P<c1>{CUR})\s*)?(?P<n>{NUM})(?:\s*(?P<c2>{CUR}))?\s*(?P<rp>\))?(?:\s*(?P<dir>Dr|Cr|DR|CR)\b\.?)?", re.I)
+CUR = r"(?:₹|\$|€|£|(?<![A-Za-z$])(?:Rs\.?|INR|AU\$|CA\$|US\$|A\$|C\$|USD|AUD|CAD|EUR|GBP|euros?)(?![A-Za-z]))"
+MULT_WORDS = {"thousand": 3, "million": 6, "mn": 6, "billion": 9, "bn": 9, "lakh": 5, "lakhs": 5, "lac": 5, "lacs": 5, "crore": 7, "crores": 7}
+MULT_LETTERS = {"k": 3, "m": 6, "b": 9}
+MONEY_RE = re.compile(rf"(?P<lp>\()?\s*(?P<sign>[-−–])?\s*(?:(?P<c1>{CUR})\s*)?(?P<n>{NUM})(?:\s*(?P<mw>billion|bn|million|mn|thousand|crores?|lakhs?|lacs?)\b|(?P<ms>[BMK])\b)?(?:\s*(?P<c2>{CUR}))?\s*(?P<rp>\))?(?:\s*(?P<dir>Dr|Cr|DR|CR)\b\.?)?", re.I)
+FOREIGN_NUM_RE = re.compile(r"(?<![\w.,])(?:\d{1,3}(?:[.\u00a0\u202f' ]\d{3})+,\d+|\d+,\d{1,2})(?!\d|,\d)")
 PCT_RE = re.compile(r"(?P<n>\d+(?:\.\d+)?)\s*%")
-TIME_RE = re.compile(r"\b(?P<h>\d{1,2}):(?P<m>\d{2})\s*(?P<mer>am|pm|a\.m\.|p\.m\.)?", re.I)
-DATE_NUM_RE = re.compile(r"\b(?P<a>\d{1,2})[/\-.](?P<b>\d{1,2})[/\-.](?P<y>\d{4}|\d{2})\b")
+TIME_RE = re.compile(r"(?<![\d:])\b(?P<h>\d{1,2}):(?P<m>\d{2})(?![\d:]|[,.]\d)\s*(?P<mer>am|pm|a\.m\.|p\.m\.)?", re.I)
+TIME_HOUR_RE = re.compile(r"(?<![\d:.,/-])\b(?P<h>\d{1,2})\s*(?P<mer>am|pm|a\.m\.|p\.m\.)(?![\w])", re.I)
+DATE_NUM_RE = re.compile(r"(?<![\w./-])(?P<a>\d{1,2})[/\-.](?P<b>\d{1,2})[/\-.](?P<y>\d{4}|\d{2})(?![\w]|[./-]\d)")
 DATE_ISO_RE = re.compile(r"\b(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})\b")
 _MON = "|".join(sorted(set(MONTHS) | set(MONTH_ABBR), key=len, reverse=True))
 DATE_DMY_TXT = re.compile(rf"\b(?P<d>\d{{1,2}})(?:st|nd|rd|th)?\s+(?P<mon>{_MON})[a-z]*\.?,?\s+(?P<y>\d{{4}})\b", re.I)
 DATE_MDY_TXT = re.compile(rf"\b(?P<mon>{_MON})[a-z]*\.?\s+(?P<d>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y>\d{{4}})\b", re.I)
+_money_phrases = sorted({p for p, _r, _c, t, _s in LABELS if t == "money"}, key=len, reverse=True)
+PROSE_MONEY_LABEL = re.compile(r"\b(" + "|".join(re.escape(p) for p in _money_phrases) + r")\s*[:\-]?\s*$", re.I)
+PROSE_ID_RE = re.compile(
+    r"\b(?P<lab>invoice(?:\s+(?:no\.?|number))?|account(?:\s+(?:no\.?|number|ending(?:\s+in)?))?|acct(?:\s+no\.?)?|ref(?:erence|\.)?(?:\s+(?:no\.?|number|code))?"
+    r"|confirmation(?:\s+(?:code|no\.?|number))?|ticket(?:\s+id)?|order(?:\s+(?:no\.?|number|id))?|member\s+id|group\s*#|pin)"
+    r"\s*[:#]?\s*#?(?P<id>[A-Za-z0-9][A-Za-z0-9\-/]{3,}(?:[ ]\d{2,4}(?![\w%:]|\.\d|\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|am|pm|st|nd|rd|th|units?|items?|pcs|kg|mg)))*)", re.I)
+PROSE_OTP_RE = re.compile(r"\b(?P<lab>otp)\s*[:#]?\s*(?P<id>\d{3}\s?\d{3})\b", re.I)
+ID_ROLES = {"invoice": ("invoice_number", ["invoice number", "invoice"]), "account": ("account_number", ["account number", "account"]),
+            "acct": ("account_number", ["account number", "account"]), "ref": ("reference", ["reference", "ref"]),
+            "confirmation": ("confirmation_code", ["confirmation code", "confirmation"]), "ticket": ("ticket_id", ["ticket id", "ticket"]),
+            "order": ("order_number", ["order number", "order"]), "member": ("member_id", ["member id", "member"]),
+            "group": ("group_id", ["group number", "group"]), "pin": ("pin", ["pin"]), "otp": ("otp", ["otp", "code"])}
+DIGIT_TOKEN_RE = re.compile(r"\S*\d\S*")
+MIDLINE_LABEL_RE = re.compile(r"\s{2,}([A-Za-z][A-Za-z0-9 /.&#-]{0,38}?)\s*(?:(?<!\d):|:(?!\d))\s*(.*)$")
+_NUMCELL = r"\d[\d,]*(?:\.\d+)?"
+WS_ROW_RE = re.compile(rf"\s{{2,}}(?P<q>{_NUMCELL})\s{{2,}}(?P<u>{_NUMCELL})\s{{2,}}(?P<a>{_NUMCELL})\s*$")
+WS_HEADER_RE = re.compile(r"(?i)^(?=.*\b(?:qty|quantity)\b)(?=.*\b(?:unit\s*price|price|rate)\b)(?=.*\b(?:amount|total)\b)")
+DOC_CURRENCY_MARKERS = (("INR", r"₹|\bINR\b|\bRs\.?(?=\s*\d)"), ("EUR", r"€|\bEUR\b"), ("GBP", r"£|\bGBP\b"), ("USD", r"\bUSD\b"))
 ABBREVS = {r"\bA/c\b": ("account", "A/c"), r"\bLtd\.?": ("limited", "Ltd"), r"\bPvt\.?": ("private", "Pvt"), r"\bp\.a\.": ("per annum", "p.a.")}
+
+
+# ===== gr_extract (3/5) =====
+class _Cell:
+    """Minimal match-like wrapper so table cells reuse the money handler."""
+
+    def __init__(self, n: str):
+        self._n = n
+
+    def group(self, name: str):
+        return self._n if name == "n" else None
 
 
 @dataclass
@@ -1609,13 +1738,31 @@ class Document:
 
 
 def _norm_label(s: str) -> str:
-    return re.sub(r"[^a-z/ ]", "", s.lower()).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z/ ]", "", s.lower().replace("#", " no"))).strip()
+
+
+LABEL_BLOCKERS = frozenset({"qty", "quantity", "items", "item", "count", "pcs", "units", "unit", "id", "no", "number", "card", "rate", "percent", "points", "pax",
+                            "tel", "phone", "fax", "code", "type", "mode", "method", "terms", "days", "period", "ref", "reference"})
+PRE_TAX_WORDS = frozenset({"excl", "excluding", "exclusive", "ex", "before", "pre"})
+LABEL_ONLY_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /.&#()-]{0,38}?)\s*:?\s*$")
+_VAL_NUM = r"(?:RM|Rs\.?|\$|€|£|₹|USD|INR|EUR|GBP|AUD|CAD)?\s*[-(]?\d[\d,]*(?:\.\d+)?\)?\s*(?:%|SR|CR|DR|Cr|Dr)?"
+VALUE_LINE_RE = {
+    "money": re.compile(rf"^\s*:?\s*{_VAL_NUM}\s*$", re.I),
+    "percent": re.compile(rf"^\s*:?\s*{_VAL_NUM}\s*$", re.I),
+    "date": re.compile(r"^\s*:?\s*(?:\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})(?:\s+[\d:]+\s*(?:AM|PM)?)?\s*$", re.I),
+    "ident": re.compile(r"^\s*:?\s*[A-Za-z0-9][A-Za-z0-9\-/]{3,29}\s*$"),
+}
 
 
 def match_label(label: str):
     n = _norm_label(label)
     for phrase, role, crit, etype, spoken in LABELS:
+        extra = set(n.split()) - set(phrase.split())
+        if extra & LABEL_BLOCKERS:
+            continue
         if n == phrase or n.endswith(" " + phrase) or n.startswith(phrase + " ") or phrase in n.split("/") or n == phrase.replace("/", ""):
+            if role == "invoice_total" and extra & PRE_TAX_WORDS:
+                return "subtotal", crit, etype, [n] + spoken
             return role, crit, etype, spoken
     return None
 
@@ -1624,12 +1771,27 @@ def split_blocks(text: str) -> list:
     blocks = []
     pos = 0
     header = None
+    ws_table = False
+    pending = None
     for line in text.split("\n"):
         start, end = pos, pos + len(line)
         pos = end + 1
         if not line.strip():
+            ws_table = False
+            pending = None
             continue
+        prev, pending = pending, None
         b = Block(len(blocks), start, end, line)
+        if ws_table and WS_ROW_RE.search(line):
+            b.role = "ws_table_row"
+            blocks.append(b)
+            continue
+        ws_table = False
+        if ":" not in line and WS_HEADER_RE.search(line):
+            b.role = "table_header"
+            ws_table = True
+            blocks.append(b)
+            continue
         if "|" in line and line.count("|") >= 2:
             cols = [c.strip() for c in line.split("|")]
             if header is None:
@@ -1642,7 +1804,27 @@ def split_blocks(text: str) -> list:
             blocks.append(b)
             continue
         header = None
-        m = re.match(r"^\s*([A-Za-z][A-Za-z0-9 /.&-]{0,38}?)\s*:\s*(.*)$", line)
+        if prev is not None and prev[2][2] in VALUE_LINE_RE and VALUE_LINE_RE[prev[2][2]].match(line):
+            lab_text, lab_start, hit = prev
+            b.label = lab_text.strip()
+            b.label_span = (lab_start, lab_start + len(lab_text))
+            colon = re.match(r"\s*:?\s*", line)
+            b.value_start = colon.end()
+            b.role, b.critical_hint, b.expected_type, b.role_labels = hit[0], hit[1], hit[2], list(hit[3])
+            if b.label.lower() not in b.role_labels:
+                b.role_labels = [b.label.lower()] + b.role_labels
+            blocks.append(b)
+            continue
+        lo = LABEL_ONLY_RE.match(line)
+        hit_lo = match_label(lo.group(1)) if lo and not re.search(r"\d", line) else None
+        pending = (line.strip(), start + len(line) - len(line.lstrip()), hit_lo) if hit_lo else None
+        m = re.match(r"^\s*([A-Za-z][A-Za-z0-9 /.&#-]{0,38}?)\s*(?:(?<!\d):|:(?!\d))\s*(.*)$", line)
+        if m and re.search(r"[.!?]\s+\S", m.group(1)):
+            m = None
+        if not (m and m.group(2).strip() and match_label(m.group(1))):
+            m2 = MIDLINE_LABEL_RE.search(line)
+            if m2 and m2.group(2).strip() and match_label(m2.group(1)):
+                m = m2
         if m and m.group(2).strip():
             b.label = m.group(1).strip()
             b.label_span = (start + m.start(1), start + m.end(1))
@@ -1664,7 +1846,6 @@ def _scale(s: str) -> int:
     return len(s.split(".")[1]) if "." in s else 0
 
 
-# ===== gr_extract (2/4) =====
 def _month(w: str) -> int:
     w = w.lower()
     for i, m in enumerate(MONTHS):
@@ -1673,12 +1854,14 @@ def _month(w: str) -> int:
     return MONTH_ABBR.get(w[:3], 0)
 
 
-# ===== gr_extract (3/4) =====
+# ===== gr_extract (4/5) =====
 class Extractor:
     def __init__(self, text: str, config: DocumentConfig):
         self.text = text
         self.cfg = config
-        self.ev = {"inr_evidence": bool(re.search(r"₹|\bINR\b", text)), "dates_day_gt12": 0}
+        codes = [c for c, rx in DOC_CURRENCY_MARKERS if re.search(rx, text)]
+        self.ev = {"inr_evidence": bool(re.search(r"₹|\bINR\b", text)), "dates_day_gt12": 0,
+                   "doc_currency": codes[0] if len(codes) == 1 and "$" not in text else None}
         self.blocks = split_blocks(text)
         self.entities: list = []
         self._n = 0
@@ -1715,6 +1898,13 @@ class Extractor:
         def take(a, z):
             taken.append((a, z))
 
+        if b.role == "ws_table_row":
+            m = WS_ROW_RE.search(line)
+            for grp, role, labels in (("u", "line_unit_price", ["unit price", "price"]), ("a", "line_amount", ["amount", "total"])):
+                a_, z_ = m.start(grp), m.end(grp)
+                take(a_, z_)
+                self._money(b, base, a_, z_, _Cell(m.group(grp)), "", None, (role, True, "money", labels))
+            return
         if b.expected_type in ("ident", "name"):
             value = line[vstart:].strip()
             va = vstart + (len(line[vstart:]) - len(line[vstart:].lstrip()))
@@ -1732,6 +1922,12 @@ class Extractor:
                 if free(a, z):
                     take(a, z)
                     self._date(b, base, a, z, m, kind)
+        for m in FOREIGN_NUM_RE.finditer(sect):
+            a, z = off + m.start(), off + m.end()
+            if free(a, z):
+                take(a, z)
+                self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], None, b, Interp.AMBIGUOUS, [],
+                          ["decimal comma or non-English digit grouping: the value is not interpreted and not verified"], crit=True)
         for m in PCT_RE.finditer(sect):
             a, z = off + m.start(), off + m.end()
             if free(a, z):
@@ -1739,7 +1935,14 @@ class Extractor:
                 self._new(EntityType.PERCENT, (base + a, base + z), line[a:z], Percent(_dec(m.group("n")), _scale(m.group("n"))), b)
         for m in TIME_RE.finditer(sect):
             a, z = off + m.start(), off + m.end()
+            while z > a and line[z - 1].isspace():
+                z -= 1
             if free(a, z) and int(m.group("m")) < 60 and int(m.group("h")) < 24:
+                take(a, z)
+                self._time(b, base, a, z, m)
+        for m in TIME_HOUR_RE.finditer(sect):
+            a, z = off + m.start(), off + m.end()
+            if free(a, z) and 1 <= int(m.group("h")) <= 12:
                 take(a, z)
                 self._time(b, base, a, z, m)
         for m in MONEY_RE.finditer(sect):
@@ -1748,23 +1951,62 @@ class Extractor:
                 a += 1
             while z > a and line[z - 1].isspace():
                 z -= 1
+            neg_override = None
+            if m.group("sign"):
+                before = line[:off + m.start("sign")].rstrip()[-1:]
+                if before and (before.isalnum() or before in ")%"):
+                    a = off + m.end("sign")
+                    while a < z and line[a].isspace():
+                        a += 1
+                    neg_override = False
             if not free(a, z):
+                continue
+            n0 = off + m.start("n")
+            if not m.group("c1") and n0 > 0 and line[n0 - 1].isalnum():
                 continue
             c = (m.group("c1") or m.group("c2") or "")
             monetary_role = b.expected_type == "money" or b.role in ("table_row",)
-            if not c and not monetary_role:
+            prose = None
+            if not monetary_role:
+                ph = PROSE_MONEY_LABEL.search(line[max(0, a - 40):a])
+                prose = match_label(ph.group(1)) if ph else None
+            if not c and not monetary_role and not m.group("dir") and prose is None:
                 continue
-            if not c and re.fullmatch(r"\d{4}", m.group("n")) and not monetary_role:
+            if not c and re.fullmatch(r"\d{4}", m.group("n")) and not monetary_role and not m.group("dir"):
                 continue
             take(a, z)
-            self._money(b, base, a, z, m, c)
-        if b.role == "table_row":
-            pass
+            self._money(b, base, a, z, m, c, neg_override, prose)
+        self._prose_idents(b, base, line, free, take)
         self._abbrevs(b, base, line, taken)
 
-    def _money(self, b, base, a, z, m, cur_text):
+    def _prose_idents(self, b, base, line, free, take):
+        if b.expected_type in ("money", "percent", "date", "time"):
+            return
+        for rx in (PROSE_ID_RE, PROSE_OTP_RE):
+            for m in rx.finditer(line):
+                value = m.group("id").rstrip("-/")
+                if not re.search(r"\d", value) or len(value) < 4:
+                    continue
+                a, z = m.start("id"), m.start("id") + len(value)
+                if a > 0 and line[a - 1] == "#":
+                    a -= 1
+                if not free(a, z):
+                    continue
+                take(a, z)
+                first = re.split(r"[\s.#]+", m.group("lab").strip().lower())[0]
+                role, labels = next((v for k, v in ID_ROLES.items() if first.startswith(k)), ("identifier", [first]))
+                canon = Ident(re.sub(r"[\s\-/]", "", value).upper())
+                self._new(EntityType.IDENT, (base + a, base + z), value, canon, b, crit=True, labels=labels, role=role)
+
+    def _money(self, b, base, a, z, m, cur_text, neg_override=None, prose=None):
         n = m.group("n")
         neg = bool(m.group("sign")) or bool(m.group("lp") and m.group("rp"))
+        if neg_override is not None:
+            neg = neg_override
+        mult_key = (m.group("mw") or m.group("ms") or "").lower()
+        exp = MULT_WORDS.get(mult_key) if m.group("mw") else MULT_LETTERS.get(mult_key, 0)
+        amount = _dec(n) * (Decimal(10) ** (exp or 0))
+        places = max(0, _scale(n) - (exp or 0))
         d = m.group("dir")
         direction = Direction.NONE if not d else (Direction.DEBIT if d.lower() == "dr" else Direction.CREDIT)
         key = cur_text.lower().rstrip(".") if cur_text else ""
@@ -1787,17 +2029,32 @@ class Extractor:
                 code = self.cfg.default_currency
                 interp = Interp.ASSUMED_FROM_CONFIG
                 evid.append(f"no currency marker; config.default_currency={code}")
+            elif self.ev["doc_currency"]:
+                code = self.ev["doc_currency"]
+                evid.append(f"no marker on this amount; every currency marker in the document is {code}")
             else:
                 code = None
+        if d and d.lower() == "cr" and "," not in n and _scale(n) != 2:
+            code = None
+            evid.append("'Cr' after a short amount may mean crore or credit; not interpreted")
+        if neg_override is False and not any(0 <= (base + a) - e.span[1] <= 3 for e in self.entities):
+            code = None
+            evid.append("one end of a range has no currency marker; the range is not interpreted")
         if code is None:
             interp = Interp.AMBIGUOUS
             evid.append("currency not established by marker, document evidence or config")
             cands = []
-        canon = None if interp is Interp.AMBIGUOUS else Money(_dec(n), code, neg, direction, _scale(n))
+        canon = None if interp is Interp.AMBIGUOUS else Money(amount, code, neg, direction, places)
         if interp is Interp.AMBIGUOUS:
             canon = None
-            cands = [Money(_dec(n), None, neg, direction, _scale(n))]
-        self._new(EntityType.MONEY, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid)
+            cands = [Money(amount, None, neg, direction, places)]
+        if neg_override is False and m.group("sign"):
+            evid.append("dash between two amounts read as a range, not a minus sign")
+        if prose is not None:
+            self._new(EntityType.MONEY, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid,
+                      labels=list(prose[3]), role=prose[0])
+        else:
+            self._new(EntityType.MONEY, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid)
 
     def _date(self, b, base, a, z, m, kind):
         evid, interp, cands, canon = [], Interp.RESOLVED, [], None
@@ -1849,7 +2106,7 @@ class Extractor:
         self._new(EntityType.DATE, (base + a, base + z), self.text[base + a:base + z], canon, b, interp, cands, evid)
 
     def _time(self, b, base, a, z, m):
-        h, mi = int(m.group("h")), int(m.group("m"))
+        h, mi = int(m.group("h")), int(m.groupdict().get("m") or 0)
         mer = (m.group("mer") or "").lower().replace(".", "")
         if mer:
             h = h % 12 + (12 if mer == "pm" else 0)
@@ -1862,9 +2119,23 @@ class Extractor:
                     self._new(EntityType.ABBREV, (base + m.start(), base + m.end()), m.group(0), Name(word), b, crit=False)
 
 
-# ===== gr_extract (4/4) =====
+# ===== gr_extract (5/5) =====
 def extract(text: str, config: Optional[DocumentConfig] = None) -> Document:
     return Extractor(text, config or DocumentConfig()).run()
+
+
+def uncovered_tokens(doc: Document) -> list:
+    """Digit-bearing tokens that no entity covers: text the verifier will not check, reported so absence is never read as success."""
+    spans = [e.span for e in doc.entities]
+    out = []
+    for m in DIGIT_TOKEN_RE.finditer(doc.text):
+        digits = [i for i in range(m.start(), m.end()) if doc.text[i].isdigit()]
+        if all(any(s0 <= i < s1 for s0, s1 in spans) for i in digits):
+            continue
+        tok = m.group().strip(".,;:()[]{}\"'`")
+        if tok:
+            out.append({"text": tok, "start": m.start()})
+    return out
 
 
 def plan_chunks(doc: Document, run_cfg: Optional[RunConfig] = None, max_entities: int = 6) -> list:
@@ -1910,7 +2181,8 @@ from typing import Optional
 
 
 CURRENCY_NAMES = {"INR": ("rupee", "rupees", "paisa", "paise"), "USD": ("dollar", "dollars", "cent", "cents"),
-                  "EUR": ("euro", "euros", "cent", "cents"), "GBP": ("pound", "pounds", "penny", "pence")}
+                  "EUR": ("euro", "euros", "cent", "cents"), "GBP": ("pound", "pounds", "penny", "pence"),
+                  "AUD": ("Australian dollar", "Australian dollars", "cent", "cents"), "CAD": ("Canadian dollar", "Canadian dollars", "cent", "cents")}
 
 STYLES = {
     EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK"],
@@ -1929,7 +2201,7 @@ def styles_for(etype: EntityType) -> list:
 
 
 def _indian(entity: Entity, cfg: DocumentConfig) -> bool:
-    return cfg.number_style == "INDIAN" or bool(re.search(r",\d{2},\d{3}", entity.surface))
+    return cfg.number_style == "INDIAN" or bool(re.search(r",\d{2},\d{3}|\b(?:lakhs?|lacs?|crores?)\b", entity.surface, re.I))
 
 
 def _canon(entity: Entity):
@@ -2157,6 +2429,14 @@ def label_affinity(entity: Entity, obs: ObservedEntity) -> float:
     return best
 
 
+def _ranks(types: list):
+    seen, ranks = {}, []
+    for t in types:
+        ranks.append(seen.get(t, 0))
+        seen[t] = seen.get(t, 0) + 1
+    return ranks, seen
+
+
 def _compatible(e: Entity, o: ObservedEntity) -> bool:
     return o.type in COMPAT.get(e.type, ())
 
@@ -2183,11 +2463,14 @@ def _coerce_compare(e: Entity, v) -> list:
 class Aligner:
     def __init__(self, cfg: Optional[RunConfig] = None):
         self.cfg = cfg or RunConfig()
+        self._siblings = []
 
     def _pair_score(self, e, o, k, n, j, m):
         if not _compatible(e, o):
             return None
         aff = label_affinity(e, o)
+        if aff > 0 and self._claimed_by_longer_label(e, o):
+            aff *= 0.5
         if o.type != e.type and aff < self.cfg.min_label_affinity:
             return None
         kn = k / max(n - 1, 1) if n > 1 else 0.0
@@ -2199,13 +2482,27 @@ class Aligner:
             s += 0.2
         return s, aff, pos
 
+    def _claimed_by_longer_label(self, e, o) -> bool:
+        ctx = o.context
+        mine = [l.lower().split() for l in e.role_labels if l.strip()]
+        for f in self._siblings:
+            if f.id == e.id or f.type != e.type:
+                continue
+            for fl in (l.lower().split() for l in f.role_labels if l.strip()):
+                if len(ctx) >= len(fl) and ctx[-len(fl):] == fl and any(len(m) < len(fl) and fl[-len(m):] == m for m in mine) and fl not in mine:
+                    return True
+        return False
+
     def align(self, expected: list, observed: list) -> AlignmentResult:
         cfg = self.cfg
+        self._siblings = list(expected)
         too_short = [e for e in expected if e.type == EntityType.IDENT and e.canonical is not None and len(e.canonical.value) < 4]
         short_ids = {e.id for e in too_short}
         checkable = [e for e in expected if e.type not in NON_MACHINE and e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.id not in short_ids]
         n, m = len(checkable), len(observed)
-        S = [[self._pair_score(checkable[i], observed[j], i, n, j, m) for j in range(m)] for i in range(n)]
+        e_rank, e_cnt = _ranks([e.type for e in checkable])
+        o_rank, o_cnt = _ranks([o.type for o in observed])
+        S = [[self._pair_score(checkable[i], observed[j], e_rank[i], e_cnt[checkable[i].type], o_rank[j], o_cnt[observed[j].type]) for j in range(m)] for i in range(n)]
         NEG = -1e9
         dp = [[0.0] * (m + 1) for _ in range(n + 1)]
         bt = [[None] * (m + 1) for _ in range(n + 1)]
@@ -2292,6 +2589,9 @@ class Aligner:
         if j is None:
             return EntityResult(e.id, Status.MISMATCH, ["MISSING_IN_TRANSCRIPT"], e.canonical, [], None, ["no compatible observed entity bound"])
         o = observed[j]
+        if (e.type == EntityType.TIME and "no_meridiem" in o.flags and len(o.values) > 1 and e.canonical is not None
+                and e.canonical.hour <= 12 and not re.search(r"[ap]\.?\s?m\b", e.surface, re.I)):
+            o = ObservedEntity(o.type, [o.values[0]], o.token_span, o.context, set(o.flags), o.raw)
         score, aff, pos = S[idx][j]
         margin, _ = self._margin(e, checkable, idx, j, observed, S, n, m, pairs)
         comparable_exp = sum(1 for x in checkable if x.type == e.type)
@@ -2462,6 +2762,7 @@ class RepairEngine:
         return styles, flagged
 
     def _verify(self, chunk: Chunk, transcript: str) -> tuple:
+        transcript = transcript if isinstance(transcript, str) else ""
         obs = parse_spoken(transcript)
         al = self.aligner.align(chunk.entities, obs)
         by_id = {r.entity_id: r for r in al.results}
@@ -2485,6 +2786,7 @@ class RepairEngine:
         stop = "all_determinate"
         best_idx = -1
         pending_changed = []
+        voice_error = None
         while True:
             temp = TEMP_LADDER[temp_idx]
             verbs = {e.id: verbalize(e, styles[e.id], self.doc_cfg) for e in speakable} if verbalize_text else {}
@@ -2499,7 +2801,12 @@ class RepairEngine:
             tried_keys.add(key)
             for e in speakable:
                 tried[e.id].add(styles[e.id])
-            out = self.voice.speak(text, tag=f"{chunk.id}.a{len(attempts) + 1}", temp=temp)
+            try:
+                out = self.voice.speak(text, tag=f"{chunk.id}.a{len(attempts) + 1}", temp=temp)
+            except Exception as exc:
+                stop = f"voice_error:{type(exc).__name__}"
+                voice_error = type(exc).__name__
+                break
             results, unexpected = self._verify(chunk, out["transcript"])
             rec = AttemptRecord(len(attempts) + 1, text, dict(styles), temp, out["transcript"], results, unexpected, out["audio"],
                                 out.get("tts_session"), out.get("stt_session"), int(out.get("credits", 0)), out.get("tts_latency", 0.0),
@@ -2542,7 +2849,10 @@ class RepairEngine:
         for i, a in enumerate(attempts):
             a.selected = i == best_idx
         if best_idx < 0:
-            return ChunkOutcome(chunk.id, attempts, -1, [], stop, "", b"", skipped)
+            code = ["VOICE_ERROR", voice_error] if voice_error else ["NOT_ATTEMPTED", stop.upper()]
+            unattempted = [EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, list(code), e.canonical, [], None, []) for e in speakable]
+            unattempted += [EntityResult(e.id, Status.AMBIGUOUS, ["INPUT_AMBIGUOUS"], e.canonical, [], None, list(e.interp_evidence)) for e in chunk.entities if e in [x for x in chunk.entities if x.id in skipped]]
+            return ChunkOutcome(chunk.id, attempts, -1, unattempted, stop, "", b"", skipped)
         best = attempts[best_idx]
         first = {r.entity_id: r for r in attempts[0].results}
         final = []
@@ -2654,7 +2964,8 @@ class DocumentReport:
                                  "changed": a.changed, "credits": a.credits, "statuses": {r.entity_id: r.status.value for r in a.results}}
                                 for a in o.attempts]} for o in self.outcomes]
         return {"counts": self.counts(), "credits": self.credits, "audio_s": self.audio_s, "wall_s": self.wall_s,
-                "config": self.config, "entities": rows, "chunks": chunks, "flags": self.flags}
+                "config": self.config, "entities": rows, "chunks": chunks, "flags": self.flags,
+                "not_checked": uncovered_tokens(self.document)}
 
     def save(self, directory: str) -> None:
         os.makedirs(directory, exist_ok=True)
@@ -2775,6 +3086,15 @@ def badge(status: str) -> str:
     return f'<span class="b" style="background:{COLORS.get(status, "#6e7781")}">{html.escape(status)}</span>'
 
 
+def coverage_html(doc, limit: int = 40) -> str:
+    miss = uncovered_tokens(doc)
+    if not miss:
+        return ""
+    shown = ", ".join(html.escape(t["text"]) for t in miss[:limit]) + (f" … (+{len(miss) - limit} more)" if len(miss) > limit else "")
+    return (f"<div class='w'><b>Not checked: {len(miss)} digit-bearing token(s) were not recognised as a supported entity</b> "
+            f"(money, percent, date, time, identifier). They are spoken but not verified: {shown}</div>")
+
+
 def preview_html(text: str, config: Optional[DocumentConfig] = None) -> str:
     """Zero-credit preview: what was extracted, what is ambiguous, what will be spoken, and the credit estimate."""
     cfg = config or DocumentConfig()
@@ -2795,7 +3115,7 @@ def preview_html(text: str, config: Optional[DocumentConfig] = None) -> str:
     warn = ""
     if amb:
         warn = f"<div class='w'><b>{len(amb)} entit{'y' if len(amb) == 1 else 'ies'} ambiguous.</b> They will not be spoken as verified values. Set date_order / default_currency in the configuration to resolve them.</div>"
-    return (f"<div class='gr'>{CSS}<h3>Extraction preview — {len(doc.entities)} entities, {len(chunks)} chunk(s), ~{est} credits for one pass (TTS + STT, rough)</h3>{warn}"
+    return (f"<div class='gr'>{CSS}<h3>Extraction preview — {len(doc.entities)} entities, {len(chunks)} chunk(s), ~{est} credits for one pass (TTS + STT, rough)</h3>{warn}{coverage_html(doc)}"
             f"<table><tr><th>role</th><th>as written</th><th>canonical</th><th>interpretation</th><th>will be spoken as</th><th>self-check</th><th>evidence</th></tr>{''.join(rows)}</table></div>")
 
 
@@ -2805,10 +3125,15 @@ def report_html(rep) -> str:
     counts = rep.counts()
     summary = "".join(f'<span class="k">{badge(k)} {v}</span>' for k, v in counts.items() if v)
     ok = rep.all_critical_pass()
+    n_crit = sum(1 for e in d.entities if e.critical)
+    verdict = ("n/a, no critical entity was found" if n_crit == 0 else ("yes" if ok else "NO"))
     head = (f"<div class='gr'>{CSS}<h3>Verification report</h3>"
-            f"<div>{summary}</div><div>All critical entities verified: <b>{'yes' if ok else 'NO'}</b> · credits ≈ {rep.credits} · audio {rep.audio_s:.1f}s · wall {rep.wall_s:.1f}s</div>")
-    if not ok:
+            f"<div>{summary}</div><div>All critical entities verified: <b>{verdict}</b> · credits ≈ {rep.credits} · audio {rep.audio_s:.1f}s · wall {rep.wall_s:.1f}s</div>")
+    if n_crit == 0:
+        head += "<div class='w'>Nothing in this text was recognised as a supported entity, so nothing was verified.</div>"
+    elif not ok:
         head += "<div class='w'>Not every critical value could be verified. Review the flagged rows before relying on the audio.</div>"
+    head += coverage_html(d)
     rows = []
     for e in d.entities:
         r = rep.results.get(e.id)
@@ -2831,6 +3156,7 @@ def report_html(rep) -> str:
     return head + table + "".join(chunks) + "</div>"
 
 
+# ===== gr_ui (2/2) =====
 def html_to_text(h: str) -> str:
     t = re.sub(r"<style.*?</style>", "", h, flags=re.S)
     t = re.sub(r"</(tr|h3|div)>", "\n", t)
@@ -2860,7 +3186,6 @@ def _play(audio: bytes, label: str, path_hint: str) -> None:
         print(f"[audio widget unavailable here] {label} saved to {path_hint} ({len(audio)} bytes)")
 
 
-# ===== gr_ui (2/2) =====
 def show_preview(text: str, config: Optional[DocumentConfig] = None) -> None:
     _show_html(preview_html(text, config))
 
@@ -3501,8 +3826,8 @@ def audit_sheet(arm_reports: dict, out_dir: str, n: int, seed: int = 0) -> tuple
     return os.path.join(out_dir, "audit_sheet.csv"), kp
 
 
-# ===== gr_demo (1/1) =====
-"""One-call notebook entry points: verifier controls, dev benchmark, findings reproduction, sealed-hash check."""
+# ===== gr_demo (1/2) =====
+"""One-call notebook entry points: offline self-test, verifier controls, contest-passage coverage and live runs, dev benchmark, findings reproduction, sealed-hash check."""
 
 import hashlib
 import json
@@ -3577,3 +3902,141 @@ def sealed_check(expected_prefix: str = "e750219e6eaf750a") -> bool:
     h = hashlib.sha256(to_jsonl(generate("test", 60, 3003)).encode("utf-8")).hexdigest()
     print("sealed test hash prefix:", h[:16], "| expected", expected_prefix, "| match:", h.startswith(expected_prefix))
     return h.startswith(expected_prefix)
+
+
+DEMO_DOC = """Invoice No: INV-2026-00457
+Issue Date: 14/09/2026
+Invoice total: \u20b912,50,000
+Amount paid: \u20b910,000
+Amount due: \u20b912,40,000
+Interest rate: 8.75%
+Account No: 001234
+Bill To: Priyanka Venkataraman"""
+PASSAGE_CFG = DocumentConfig(date_order="MDY", default_currency="USD")
+
+
+def _clean_roundtrip(text: str, cfg: DocumentConfig) -> list:
+    doc = extract(text, cfg)
+    eng = RepairEngine(None, cfg)
+    out = []
+    for ch in plan_chunks(doc):
+        sp = [e for e in ch.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS]
+        spoken = render_chunk(ch, {e.id: verbalize(e, None, cfg) for e in sp}, doc.text)
+        res, _ = eng._verify(ch, spoken)
+        out += [r.status.value for e, r in zip(ch.entities, res) if e in sp]
+    return out
+
+
+class _FaultVoice:
+    """MOCK voice for the offline self-test only. It never calls Gradium and its audio is a synthetic tone."""
+
+    def __init__(self, mode):
+        self.mode = mode
+
+    def can_afford(self, text):
+        return True
+
+    def speak(self, text, *, tag, temp):
+        if self.mode == "raise":
+            raise RuntimeError("injected upstream failure")
+        return {"audio": tone_wav(0.1), "transcript": {"none": None, "empty": ""}[self.mode], "tts_session": "mock", "stt_session": "mock",
+                "credits": 0, "tts_latency": 0.0, "stt_latency": 0.0}
+
+
+# ===== gr_demo (2/2) =====
+def selftest() -> dict:
+    """Offline regression checks (zero credits, no Gradium call). Each case encodes a defect found by a public benchmark."""
+    usd = DocumentConfig(default_currency="USD")
+    inr = DocumentConfig(date_order="DMY", number_style="INDIAN", default_currency="INR")
+
+    def ents(text, cfg=None):
+        return [(e.type, e.surface, e.interp) for e in extract(text, cfg or DocumentConfig()).entities]
+
+    def fault(mode):
+        doc = extract("Invoice total: \u20b915,000\nAmount paid: \u20b910,000", inr)
+        out = RepairEngine(_FaultVoice(mode), inr, RunConfig()).run(plan_chunks(doc)[0], doc.text)
+        return bool(out.final) and all(r.status not in (Status.VERIFIED, Status.CORRECTED_AND_VERIFIED) for r in out.final)
+
+    cases = {
+        "decimal comma is never read as its fraction": lambda: [e[2] for e in ents("Bezahlt: 19,99 \u20ac.", usd)] == [Interp.AMBIGUOUS],
+        "currency code inside a word is not a currency": lambda: ents("Le conteneur 2210 4487 est au port.") == [],
+        "'TOTAL QTY' is not an invoice total": lambda: not any(e.role == "invoice_total" for e in extract("TOTAL QTY : 8", usd).entities),
+        "short amount with Cr is not silently a credit": lambda: [e[2] for e in ents("\u20b92 Cr", inr)] == [Interp.AMBIGUOUS],
+        "version number is not a date": lambda: ents("Kernel 6.5.0-14 is installed.") == [],
+        "grouped digits after an id label stay together": lambda: [e[1] for e in ents("Order 1183 492 matches.")] == ["1183 492"],
+        "half a range is not silently verified": lambda: [e[2] for e in ents("The price is in the 40-60 euro range.")] == [Interp.AMBIGUOUS],
+        "A$ and C$ carry their own currency": lambda: [e.canonical.currency for e in extract("A$10.00 and C$20.00", DocumentConfig()).entities] == ["AUD", "CAD"],
+        "Indian grouping clean round trip": lambda: set(_clean_roundtrip("Opening balance: \u20b91,13,498.33\nClosing balance: \u20b952,27,374", inr)) == {"VERIFIED"},
+        "24-hour time clean round trip": lambda: set(_clean_roundtrip("The last bus is at 23:50.", DocumentConfig())) == {"VERIFIED"},
+        "invoice table clean round trip": lambda: set(_clean_roundtrip("Description    Qty    Unit Price    Amount\nBolt    2    3.00    6.00\n\nSubtotal    $6.00", usd)) == {"VERIFIED"},
+        "spoken word time after a cue": lambda: [(o.values[0].hour, o.values[0].minute) for o in parse_spoken("meet at seven oh four") if o.type == EntityType.TIME] == [(7, 4)],
+        "comma after a decimal amount keeps the decimals": lambda: [o.values[0].scale for o in parse_spoken("came to $1,814,342.28, including tax.") if o.type == EntityType.MONEY] == [2],
+        "single wrong digit is never VERIFIED": lambda: "VERIFIED" not in _verify_against("Amount due: \u20b91,23,456", "Amount due: \u20b91,23,457", inr),
+        "transcript None is contained": lambda: fault("none"),
+        "empty transcript is never a pass": lambda: fault("empty"),
+        "voice exception is contained": lambda: fault("raise"),
+    }
+    results = {}
+    for name, fn in cases.items():
+        try:
+            results[name] = bool(fn())
+        except Exception as exc:
+            results[name] = False
+            print("  ERROR", name, type(exc).__name__, exc)
+    for name, ok in results.items():
+        print(("PASS " if ok else "FAIL ") + name)
+    print(f"{sum(results.values())}/{len(results)} offline self-test cases passed (voice used in fault cases is a labelled mock).")
+    return results
+
+
+def _verify_against(written: str, spoken_source: str, cfg: DocumentConfig) -> list:
+    base, alt = extract(written, cfg), extract(spoken_source, cfg)
+    ch_b, ch_a = plan_chunks(base)[0], plan_chunks(alt)[0]
+    spoken = render_chunk(ch_a, {e.id: verbalize(e, None, cfg) for e in ch_a.entities}, alt.text)
+    res, _ = RepairEngine(None, cfg)._verify(ch_b, spoken)
+    return [r.status.value for r in res]
+
+
+def load_contest_files(passages: str = "passages.jsonl", conversations: str = "conversations.jsonl"):
+    with open(passages, encoding="utf-8") as f:
+        p = [json.loads(line) for line in f]
+    with open(conversations, encoding="utf-8") as f:
+        c = [json.loads(line) for line in f]
+    print(len(p), "passages,", len(c), "conversations")
+    return p, c
+
+
+def passage_coverage(passages: list, cfg: DocumentConfig = None) -> list:
+    """Zero-credit: what the extractor recognises in each passage and which digit tokens it does NOT check."""
+    cfg = cfg or PASSAGE_CFG
+    rows = []
+    for p in passages:
+        doc = extract(p["text"], cfg)
+        rows.append((p["id"], len(doc.entities), sum(1 for e in doc.entities if e.interp == Interp.AMBIGUOUS), len(uncovered_tokens(doc))))
+    print(f"{'passage':<14}{'entities':>9}{'abstained':>10}{'not checked':>12}")
+    for r in rows:
+        print(f"{r[0]:<14}{r[1]:>9}{r[2]:>10}{r[3]:>12}")
+    print("passages:", len(rows), "| with no supported entity:", sum(1 for r in rows if r[1] == 0), "| entities:", sum(r[1] for r in rows),
+          "| digit tokens not checked:", sum(r[3] for r in rows))
+    return rows
+
+
+def summarize_report(label: str, rep) -> None:
+    print("=====", label, rep.counts(), "critical_ok", rep.all_critical_pass(), "credits", rep.credits, "not_checked", len(uncovered_tokens(rep.document)))
+    for e in rep.document.entities:
+        x = rep.results.get(e.id)
+        print("  ", e.role, "|", e.surface, "->", x.status.value if x else None, x.codes if x else "", [fmt(o) for o in (x.observed if x else [])])
+    for o in rep.outcomes:
+        for a in o.attempts:
+            print("  chunk", o.chunk_id, "att", a.n, "selected", a.selected, "tts", a.tts_session, "stt", a.stt_session, "|", a.transcript[:300])
+
+
+def run_passages(client, passages: list, ids=("bk-001", "mixed-001", "inv-001", "inv-002"), phase: str = "scratch", cfg: DocumentConfig = None) -> dict:
+    """Live: read the chosen contest passages with verification and bounded repair."""
+    cfg = cfg or PASSAGE_CFG
+    out = {}
+    for p in passages:
+        if p["id"] in ids:
+            out[p["id"]] = read_document(p["text"], cfg, client=client, phase=phase, verify=True, repair=True, run_dir="artifacts/passages/" + p["id"])
+            summarize_report(p["id"], out[p["id"]])
+    return out

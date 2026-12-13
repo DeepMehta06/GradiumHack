@@ -51,3 +51,16 @@ All numbers below were printed by the notebook itself; statuses are verifier-est
 - `bench(client, 3)` (dev phase, 3 records, 22 entities): A raw 16/22 = 72.7%; C verbalized verify-only 20/22 = 90.9% (2 PRECISION_LOST, 1 DIRECTION_LOST); D with repair 22/22 = 100% (2 corrected). A to C paired bootstrap diff +0.18, CI (0.125, 0.25), n_records=3 (too small to be meaningful). Credits A 809, C 1636, D 339 (reuses C audio).
 - `controls()`: 70 clean entities, 0 false alarms, 0 collateral flags; per-kind detection 100% (text-level only).
 - `sealed_check()`: hash prefix e750219e6eaf750a, match True (contents never opened).
+
+## Contest passages run live (notebook account, scratch phase, 4 passages, ~4,022 credits, verifier-estimated)
+
+Config: date_order MDY, default_currency USD. Audio in `artifacts/passages/<id>/` in the notebook.
+
+- bk-001 (booking): 4/4 VERIFIED, first attempt, 365 credits (confirmation code 6XK9QZ, 06:15, 14:45, USD 436.20). TTS FPE389OHxcM / STT beB31avVEgc.
+- mixed-001 (ride): 3/3 VERIFIED, first attempt, 293 credits ($41.12, $7.50, PIN 7719). TTS KSK77uosDgQ / STT yvRXv9OMOhU.
+- inv-001 (invoice): 8 VERIFIED, 1 NEEDS_HUMAN_REVIEW (invoice number INV-2026-00417), 3 attempts, 2,077 credits. STT heard the spelled "I N V" as "in voice" / "hashtag inv" in every attempt, so the prefix was never confirmed; the verifier refused to certify it. The "#" in the source was read aloud as "hashtag" (fixed locally by absorbing "#" into the identifier span; not yet re-run live). Sessions: att1 TTS MccmBiPVb9E / STT rDV1cSWGGzQ; att2 9C5cyNTxI60 / 5tM2tZPd2xY; att3 FBRycwAut50 / 7nTBCOXrH-E.
+- inv-002 (statement): 4 VERIFIED, 3 UNRESOLVED (DIRECTION_LOST on the three Dr/Cr amounts), 3 attempts, 1,415 credits. STT did say "Debit"/"Credit" but after a full stop and before the next date ("$23.49. Debit November 4"), so the direction could belong to the next line; the verifier does not guess. Not confirmed by ear whether this is a false alarm. Sessions: att1 CeIy-KsNfNE / c9sjY-r3VoI; att2 w9qDps6nQ9U / -AyyfqzMvh4; att3 nt5rvx7QX58 / 1nc5dAcURtk.
+- Not checked by design: year-less dates (Nov 20), flight/train numbers, plate numbers, phone numbers, drug doses, equations, code. They appear in each report's not-checked list.
+
+### inv-001 re-run after the "#" fix (notebook, ~2,074 credits)
+"hashtag" is no longer spoken. The invoice number was still NEEDS_HUMAN_REVIEW because the answer-blind parser dropped the INV prefix when STT wrote "INV 202-600-417" (the hyphenated digit group is tokenised as alnum, and an uppercase word before it was not joined). Fixed in gr_spoken (uppercase prefix may now precede an alnum token); test added (121 passing). Replaying the saved real-STT dev transcripts with the fix: arm B (raw, rewrite none) moves 25/42 to 26/42 (59.5% to 61.9%) because one IDENT_MISMATCH was a verifier false alarm; arms A and C unchanged (61.9%, 97.6%). The fix is not yet re-run live in the notebook. Sessions of this re-run: att1 PFkq2EIqg9k / i4ftnfGj0Ek; att2 dgXIO0sSec8 / 0howm060Z8s; att3 -6Nqf6Q-oYA / uyE3rUrY0jk.

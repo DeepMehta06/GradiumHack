@@ -1,0 +1,145 @@
+{
+ "asr": "ref",
+ "per_category": {
+  "Abbreviation": {
+   "records": 35,
+   "not_covered": 35,
+   "not_covered_label_wrong": 0
+  },
+  "Address": {
+   "records": 32,
+   "not_covered": 32,
+   "not_covered_label_wrong": 0
+  },
+  "Biological Classification": {
+   "records": 32,
+   "not_covered": 32,
+   "not_covered_label_wrong": 0
+  },
+  "Cardinal": {
+   "records": 31,
+   "not_covered": 31,
+   "not_covered_label_wrong": 0
+  },
+  "Chemical Formula": {
+   "records": 29,
+   "not_covered": 29,
+   "not_covered_label_wrong": 0
+  },
+  "Currency": {
+   "records": 33,
+   "covered": 33,
+   "label_ok_verified": 33
+  },
+  "Date": {
+   "records": 29,
+   "covered": 21,
+   "label_ok_verified": 21,
+   "not_covered": 8,
+   "not_covered_label_wrong": 0
+  },
+  "Decimal": {
+   "records": 35,
+   "not_covered": 35,
+   "not_covered_label_wrong": 0
+  },
+  "Fractions": {
+   "records": 28,
+   "not_covered": 28,
+   "not_covered_label_wrong": 0
+  },
+  "Geographic Coordinates": {
+   "records": 34,
+   "not_covered": 34,
+   "not_covered_label_wrong": 0
+  },
+  "Hashtag or Mention": {
+   "records": 27,
+   "not_covered": 27,
+   "not_covered_label_wrong": 0
+  },
+  "Initialism or Acronym": {
+   "records": 26,
+   "not_covered": 26,
+   "not_covered_label_wrong": 0
+  },
+  "ISBN": {
+   "records": 26,
+   "not_covered": 26,
+   "not_covered_label_wrong": 0
+  },
+  "Legal Reference": {
+   "records": 30,
+   "not_covered": 30,
+   "not_covered_label_wrong": 0
+  },
+  "License Plate or Serial Numbers": {
+   "records": 29,
+   "not_covered": 29,
+   "not_covered_label_wrong": 0
+  },
+  "Mathematical Expression": {
+   "records": 33,
+   "not_covered": 24,
+   "not_covered_label_wrong": 0,
+   "covered": 9,
+   "label_ok_verified": 9
+  },
+  "Musical Notation": {
+   "records": 27,
+   "not_covered": 27,
+   "not_covered_label_wrong": 0
+  },
+  "Ordinal": {
+   "records": 34,
+   "not_covered": 34,
+   "not_covered_label_wrong": 0
+  },
+  "Phone Number": {
+   "records": 29,
+   "not_covered": 29,
+   "not_covered_label_wrong": 0
+  },
+  "Roman Numeral": {
+   "records": 29,
+   "not_covered": 29,
+   "not_covered_label_wrong": 0
+  },
+  "Sports score": {
+   "records": 29,
+   "not_covered": 29,
+   "not_covered_label_wrong": 0
+  },
+  "Stock Ticker": {
+   "records": 25,
+   "not_covered": 25,
+   "not_covered_label_wrong": 0
+  },
+  "Time": {
+   "records": 33,
+   "covered": 33,
+   "label_ok_verified": 33
+  },
+  "Unit": {
+   "records": 31,
+   "not_covered": 31,
+   "not_covered_label_wrong": 0
+  },
+  "URL or Email": {
+   "records": 27,
+   "not_covered": 27,
+   "not_covered_label_wrong": 0
+  },
+  "Vehicle or Product Code": {
+   "records": 31,
+   "not_covered": 31,
+   "not_covered_label_wrong": 0
+  },
+  "Version Numbers": {
+   "records": 32,
+   "not_covered": 32,
+   "not_covered_label_wrong": 0
+  }
+ },
+ "examples": {}
+}

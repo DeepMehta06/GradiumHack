@@ -111,6 +111,7 @@ class RepairEngine:
         return styles, flagged
 
     def _verify(self, chunk: Chunk, transcript: str) -> tuple:
+        transcript = transcript if isinstance(transcript, str) else ""
         obs = parse_spoken(transcript)
         al = self.aligner.align(chunk.entities, obs)
         by_id = {r.entity_id: r for r in al.results}
@@ -134,6 +135,7 @@ class RepairEngine:
         stop = "all_determinate"
         best_idx = -1
         pending_changed = []
+        voice_error = None
         while True:
             temp = TEMP_LADDER[temp_idx]
             verbs = {e.id: verbalize(e, styles[e.id], self.doc_cfg) for e in speakable} if verbalize_text else {}
@@ -148,7 +150,12 @@ class RepairEngine:
             tried_keys.add(key)
             for e in speakable:
                 tried[e.id].add(styles[e.id])
-            out = self.voice.speak(text, tag=f"{chunk.id}.a{len(attempts) + 1}", temp=temp)
+            try:
+                out = self.voice.speak(text, tag=f"{chunk.id}.a{len(attempts) + 1}", temp=temp)
+            except Exception as exc:
+                stop = f"voice_error:{type(exc).__name__}"
+                voice_error = type(exc).__name__
+                break
             results, unexpected = self._verify(chunk, out["transcript"])
             rec = AttemptRecord(len(attempts) + 1, text, dict(styles), temp, out["transcript"], results, unexpected, out["audio"],
                                 out.get("tts_session"), out.get("stt_session"), int(out.get("credits", 0)), out.get("tts_latency", 0.0),
@@ -191,7 +198,10 @@ class RepairEngine:
         for i, a in enumerate(attempts):
             a.selected = i == best_idx
         if best_idx < 0:
-            return ChunkOutcome(chunk.id, attempts, -1, [], stop, "", b"", skipped)
+            code = ["VOICE_ERROR", voice_error] if voice_error else ["NOT_ATTEMPTED", stop.upper()]
+            unattempted = [EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, list(code), e.canonical, [], None, []) for e in speakable]
+            unattempted += [EntityResult(e.id, Status.AMBIGUOUS, ["INPUT_AMBIGUOUS"], e.canonical, [], None, list(e.interp_evidence)) for e in chunk.entities if e in [x for x in chunk.entities if x.id in skipped]]
+            return ChunkOutcome(chunk.id, attempts, -1, unattempted, stop, "", b"", skipped)
         best = attempts[best_idx]
         first = {r.entity_id: r for r in attempts[0].results}
         final = []

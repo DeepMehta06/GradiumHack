@@ -1,0 +1,10 @@
+{
+ "oracle": {
+  "records": 155,
+  "speakable_entities": 2776,
+  "statuses": {
+   "VERIFIED": 2776
+  },
+  "examples": []
+ }
+}
