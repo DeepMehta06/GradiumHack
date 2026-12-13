@@ -132,17 +132,72 @@ _sealed = _h.sha256(to_jsonl(generate("test", 60, 3003)).encode("utf-8")).hexdig
 print("sealed test hash prefix:", _sealed[:16], "| expected e750219e6eaf750a | match:", _sealed.startswith("e750219e6eaf750a"))"""
 
 
+SECTIONS = [
+    ("markdown", """# Gradium closed-loop spoken-document verifier
+
+Reads precision-critical documents (invoices, statements, bookings) aloud with **live Gradium TTS**, transcribes the audio with **live Gradium STT** (unboosted), parses the transcript *without access to the expected values*, aligns it field by field, and reports one status per entity. Failing chunks are repaired within a bounded budget. No pre-recorded audio is ever used.
+
+**Run order:** run the cells top to bottom. The environment cell and the implementation cells cost no credits; sections 1-4 cost no credits; sections 5-8 call Gradium and say so in their headings. Do not paste an API key into any cell: the notebook supplies it from the environment.
+
+**Status meanings:** VERIFIED, CORRECTED_AND_VERIFIED, MISMATCH, AMBIGUOUS, UNVERIFIABLE, UNRESOLVED, NEEDS_HUMAN_REVIEW. All statuses are the verifier's own estimate from an STT transcript, not a human listening check."""),
+    ("code", SETUP),
+    ("markdown", """## Implementation
+Every module of the verifier is defined in the cells below, in dependency order: core types, number-word tables, budget guard, audio helpers, Gradium HTTP client, answer-blind spoken-form parser, entity comparison, extractor and chunk planner, verbalizer, field-aware aligner, repair engine, pipeline, report UI, synthetic data, evaluation, and the one-call entry points used in the sections that follow. Run them once per session; nothing in them calls Gradium."""),
+    ("@modules", None),
+    ("markdown", """## 1. Setup (no credits)
+Opens a budget-guarded Gradium client. The API key comes from the environment and is never printed. Reserves and per-phase caps are scaled to the live balance, and each account is budgeted on its own."""),
+    ("code", """os.makedirs("runs", exist_ok=True); os.makedirs("artifacts", exist_ok=True)
+client = build_client("runs/ledger.jsonl", "nb", RunConfig(), auto_budget=True)
+bal = client.credits()
+print("credits remaining:", bal["remaining_credits"], "of", bal["allocated_credits"])
+print("reserves:", client.guard.cfg["reserve_emergency"], client.guard.cfg["reserve_submission"], "phase caps:", client.guard.cfg["phase_caps"])"""),
+    ("markdown", """## 2. Offline self-test (no credits)
+Seventeen regression cases, each encoding a defect found by a public benchmark: silent decimal-comma misreads, currency codes inside words, quantity rows read as totals, `Cr` ambiguity, version numbers read as dates, truncated ids, half-ranges, clock-word times, and three upstream-fault cases (None transcript, empty transcript, raised exception). The fault cases use a labelled mock voice; no Gradium call is made."""),
+    ("code", """r_self = selftest()
+assert all(r_self.values()), 'offline self-test failed'"""),
+    ("markdown", """## 3. Verifier controls and sealed-split integrity (no credits)
+Injects eight classes of error (digit change, transposition, magnitude, sign flip, Dr/Cr swap, dd/mm swap, paise drop, leading zero) into the verbalized text and checks that each is detected without flagging clean entities. Detection near 100% is expected because the transcript is our own wording: this validates the comparison logic, not robustness to real STT noise. The sealed test split is regenerated only to compare its hash; its contents are never printed or used."""),
+    ("code", """vc = controls(10)
+assert not vc["problems"] and vc["clean_false_alarms"] == 0 and vc["collateral_flags"] == 0, vc["problems"]
+print("sealed split integrity:"); sealed_ok = sealed_check()"""),
+    ("markdown", """## 4. Contest passages: what is checked and what is not (no credits)
+Runs the extractor over the 30 provided passages. 'Abstained' entities are recognised but deliberately not judged (ambiguous reading), and 'not checked' counts digit tokens that no supported entity type covers. Both are reported, never hidden."""),
+    ("code", """P, C = load_contest_files()
+coverage = passage_coverage(P)"""),
+    ("markdown", """## 5. Demo document (preview costs nothing; the read costs credits)
+The preview shows which values will be checked. The next cell reads the document aloud with live Gradium TTS, transcribes it with live Gradium STT, verifies each entity and repairs failing chunks within the budget."""),
+    ("code", "show_preview(DEMO_DOC, INR_CFG)"),
+    ("code", """rep = read_document(DEMO_DOC, INR_CFG, client=client, phase="scratch", verify=True, repair=True, run_dir="artifacts/demo")
+show(rep)"""),
+    ("markdown", """## 6. Live: contest passages (costs credits)
+Reads four of the provided passages (a booking, a mixed document and two invoices) with verification and bounded repair. Every attempt's TTS and STT session IDs are printed so any result can be traced."""),
+    ("code", "PR = run_passages(client, P)"),
+    ("markdown", """## 7. Live: arm comparison on development records (costs credits)
+A = raw text, C = verbalized and verified only, D = verbalized with targeted repair (reuses C's first audio). Three development records only, so differences are not statistically meaningful here. Statuses are the verifier's own estimate, not a human listening check."""),
+    ("code", "bench_out = bench(client, 3)"),
+    ("markdown", """## 8. Live: candidate findings (costs credits)
+Speaks each input exactly as written with default Gradium settings, transcribes it, and verifies it. Sampling varies between calls, so a finding may not repeat: cite the session IDs of the run you submit, and confirm each one by listening to the saved clip before filing."""),
+    ("code", "found = findings(client)"),
+    ("markdown", """## Known limits
+- Claims are verifier-estimated from an STT transcript; they are not human-audited.
+- Only dates, times, money, percentages and labelled identifiers are checked. Bare numbers, phone numbers, units and ISBNs are listed as 'not checked'.
+- Decimal-comma and foreign number formats abstain instead of being interpreted.
+- Gradium STT returns 24-hour times as digit runs (for example 1430), which the raw arms flag and the verbalized arms avoid.
+- Non-English documents are only partly covered."""),
+]
+
+
 def main():
-    cells = [cell("markdown", INTRO), cell("code", SETUP)]
-    for k, s in modules_source():
-        cells.append(cell(k, s))
-    cells += [cell("markdown", "## Run"), cell("code", CREDITS), cell("code", DEMO), cell("code", RUN),
-              cell("markdown", "## Verifier controls (zero credits)"), cell("code", CONTROLS),
-              cell("markdown", "## Dev benchmark (live, ~4,000 credits for N=3)"), cell("code", BENCH),
-              cell("markdown", "## Findings reproduction (live, a few hundred credits)"), cell("code", FINDINGS),
-              cell("markdown", "## Sealed-test integrity"), cell("code", SEALED)]
+    cells = []
+    for kind, body in SECTIONS:
+        if kind == "@modules":
+            cells += [cell(k, s) for k, s in modules_source()]
+        else:
+            cells.append(cell(kind, body))
     nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}, "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
     os.makedirs("notebook", exist_ok=True)
+    with open("notebook/cells.json", "w", encoding="utf-8") as f:
+        json.dump([{"type": c["cell_type"], "source": "".join(c["source"])} for c in cells], f, ensure_ascii=False)
     with open("notebook/gradium_voice_verifier.ipynb", "w", encoding="utf-8") as f:
         json.dump(nb, f, ensure_ascii=False, separators=(",", ":"))
     single = "from __future__ import annotations\n" + "\n\n".join(c["source"] if isinstance(c["source"], str) else "".join(c["source"]) for c in cells if c["cell_type"] == "code" and "".join(c["source"]).startswith("from __future__"))
