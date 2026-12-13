@@ -1,0 +1,37 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Generated audio and run artifacts (hundreds of MB, includes the blinded audit key)
+artifacts/
+artifacts_*.log
+*.wav
+*.mp3
+
+# Sealed test set: only the pre-registered hash is tracked, never the contents
+data/sealed/*.jsonl
+
+# Throwaway debug scripts
+dbg*.py
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

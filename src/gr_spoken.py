@@ -1,0 +1,569 @@
+"""Answer-blind spoken-form parser.
+
+Input: a transcript string only (no expected values). Output: ObservedEntity list in transcript order.
+It reads the forms Gradium STT was observed to produce (digits with commas, '12 lakh 50,000', '8.75%', 'March 4th, 2026',
+'3.30 p.m.', letter/digit runs such as 'A, B, C, 1, 3, 2') as well as spelled number words used by our verbalizer.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from typing import Optional
+
+from gr_core import DateV, Direction, EntityType, Ident, Money, Number, ObservedEntity, Percent, TimeV
+from gr_numwords import DIGIT_WORDS, MONTHS, MONTH_ABBR, ORD_WORDS, SCALES, WORD_VALUES
+
+CURRENCY_WORDS = {"rupees": "INR", "rupee": "INR", "rs": "INR", "inr": "INR", "dollars": "USD", "dollar": "USD", "usd": "USD",
+                  "euros": "EUR", "euro": "EUR", "eur": "EUR", "pounds": "GBP", "pound": "GBP", "gbp": "GBP"}
+CURRENCY_SYMS = {"₹": "INR", "$": "USD", "€": "EUR", "£": "GBP"}
+MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
+NEG_WORDS = {"minus", "negative"}
+DIR_WORDS = {"debit": Direction.DEBIT, "dr": Direction.DEBIT, "credit": Direction.CREDIT, "cr": Direction.CREDIT}
+MONTH_WORDS = {m: i + 1 for i, m in enumerate(MONTHS)}
+MONTH_WORDS.update(MONTH_ABBR)
+WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
+
+TOKEN_RE = re.compile(r"""
+ (?P<ord>\d+(?:st|nd|rd|th)\b)
+|(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?![\d,]))
+|(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
+|(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
+|(?P<mix>(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]+)
+|(?P<time>\d{1,2}:\d{2})
+|(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!,?\d)|\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?(?!,?\d)|\d+(?:\.\d+)?)
+|(?P<word>[A-Za-z]+(?:'[A-Za-z]+)?)
+|(?P<sym>[₹$€£%@])
+|(?P<punct>[,.;:()\-/!?])
+""", re.X)
+
+
+@dataclass
+class Tok:
+    kind: str
+    text: str
+    low: str
+    start: int
+    value: Optional[Decimal] = None
+
+
+def normalize(text: str) -> str:
+    t = text.replace("’", "'")
+    t = re.sub(r"\b([apAP])\.\s?[mM]\b\.?", lambda m: m.group(1).lower() + "m", t)
+    t = re.sub(r"(?<=[A-Za-z])-(?=[a-z])", " ", t)
+    t = re.sub(r"\b([ap]) m\b", r"\1m", t)
+    t = re.sub(r"\bper\s+cent\b", "percent", t, flags=re.I)
+    t = re.sub(r"\bRs\.", "Rs", t)
+    return t
+
+
+def tokenize(text: str) -> list:
+    toks = []
+    for m in TOKEN_RE.finditer(normalize(text)):
+        kind = m.lastgroup
+        s = m.group(0)
+        v = None
+        if kind == "badnum":
+            if _WELL_FORMED.fullmatch(s):
+                kind = "num"
+            else:
+                kind = "badnum"
+        if kind == "num":
+            v = Decimal(s.replace(",", ""))
+        toks.append(Tok(kind, s, s.lower(), m.start(), v))
+    return toks
+
+
+_WELL_FORMED = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?")
+
+
+def _badnum_candidates(s: str) -> list:
+    whole, _, frac = s.partition(".")
+    groups = whole.split(",")
+    plain = "".join(groups)
+    padded = groups[0] + "".join(g.zfill(2) for g in groups[1:-1]) + groups[-1].zfill(3)
+    out = []
+    for c in (plain, padded):
+        v = Decimal(c + ("." + frac if frac else ""))
+        if v not in out:
+            out.append(v)
+    return out
+
+
+def _dec_places(s: str) -> int:
+    return len(s.split(".")[1]) if "." in s else 0
+
+
+class _Parser:
+    def __init__(self, text: str):
+        self.t = tokenize(text)
+        self.n = len(self.t)
+        self.used = [False] * self.n
+        self.out = []
+        self._prev_word_val = 0
+        self._alts = None
+
+    def tk(self, i):
+        return self.t[i] if 0 <= i < self.n else None
+
+    def is_word(self, i, vocab=None):
+        k = self.tk(i)
+        return k is not None and k.kind == "word" and (vocab is None or k.low in vocab)
+
+    def free(self, i):
+        return 0 <= i < self.n and not self.used[i]
+
+    def read_number(self, i, allow_point=True):
+        """Read a number phrase at i. Returns (value, scale_places, j, flags) or None."""
+        total = Decimal(0)
+        cur = Decimal(0)
+        j = i
+        prev = None
+        seen = False
+        places = 0
+        flags = set()
+        last_scale = None
+        while j < self.n and self.free(j):
+            k = self.t[j]
+            if k.kind == "punct" and k.text == "," and prev == "scale":
+                nx = self.tk(j + 1)
+                if nx is not None and self.free(j + 1) and (nx.kind == "num" or (nx.kind == "word" and nx.low in WORD_NUMS)):
+                    j += 1
+                    continue
+                break
+            if k.kind == "badnum":
+                if seen:
+                    break
+                alts = _badnum_candidates(k.text)
+                self._alts = alts
+                cur = alts[0]
+                places = _dec_places(k.text)
+                flags.add("malformed_grouping")
+                seen = True
+                j += 1
+                break
+            if k.kind == "num":
+                if prev in ("num", "word"):
+                    break
+                cur += k.value
+                places = max(places, _dec_places(k.text))
+                flags.add("digit_token")
+                prev = "num"
+                seen = True
+                j += 1
+                continue
+            if k.kind == "word":
+                w = k.low
+                if w in SCALES:
+                    if not seen and w != "hundred":
+                        break
+                    sc = Decimal(SCALES[w])
+                    if w == "hundred":
+                        cur = (cur or Decimal(1)) * 100
+                        prev = "hundred"
+                    else:
+                        if last_scale is not None and sc >= last_scale:
+                            flags.add("nonmonotone_scale")
+                        last_scale = sc
+                        total += (cur or Decimal(1)) * sc
+                        cur = Decimal(0)
+                        prev = "scale"
+                    seen = True
+                    flags.add("scale_word")
+                    j += 1
+                    continue
+                if w in WORD_NUMS:
+                    v = WORD_NUMS[w]
+                    if prev == "num":
+                        break
+                    if prev == "word":
+                        pv = self._prev_word_val
+                        if not (pv >= 20 and pv % 10 == 0 and 0 < v < 10):
+                            break
+                    cur += v
+                    self._prev_word_val = v
+                    prev = "word"
+                    seen = True
+                    flags.add("word_numeral")
+                    j += 1
+                    continue
+                if w == "and" and prev in ("scale", "hundred"):
+                    nxt, nxt2 = self.tk(j + 1), self.tk(j + 2)
+                    if nxt is not None and (nxt.kind == "num" or nxt.low in WORD_NUMS) and not (nxt2 is not None and nxt2.low in MINOR_WORDS):
+                        j += 1
+                        prev = "and"
+                        continue
+                break
+            break
+        if not seen:
+            return None
+        value = total + cur
+        if allow_point and self.is_word(j, {"point"}) and self.free(j):
+            digs = ""
+            q = j + 1
+            while q < self.n and self.free(q):
+                k = self.t[q]
+                if k.kind == "word" and k.low in DIGIT_WORDS:
+                    digs += str(DIGIT_WORDS[k.low])
+                    q += 1
+                elif k.kind == "num" and "," not in k.text and "." not in k.text and not digs:
+                    digs = k.text
+                    q += 1
+                    break
+                else:
+                    break
+            if digs:
+                value = value + Decimal("0." + digs)
+                places = max(places, len(digs))
+                j = q
+                flags.add("decimal_spoken")
+        return value, places, j, flags
+
+    def mark(self, a, b):
+        for q in range(a, b):
+            self.used[q] = True
+
+    def context(self, start):
+        ctx = []
+        q = start - 1
+        while q >= 0 and len(ctx) < 6:
+            k = self.t[q]
+            if k.kind == "word":
+                ctx.append(k.low)
+            elif k.kind == "punct" and k.text in ".;":
+                break
+            q -= 1
+        return list(reversed(ctx))
+
+    def emit(self, etype, values, a, b, flags, raw=""):
+        self.mark(a, b)
+        self.out.append(ObservedEntity(etype, values, (a, b), self.context(a), set(flags), raw))
+
+    def month_day_year(self):
+        i = 0
+        while i < self.n:
+            k = self.t[i]
+            if k.kind == "word" and k.low in MONTH_WORDS and self.free(i):
+                a, b = i, i + 1
+                month = MONTH_WORDS[k.low]
+                day = None
+                p = i - 1
+                if self.free(p) and self.tk(p) is not None and self.t[p].low == "of":
+                    p -= 1
+                if self.free(p) and self.t[p].kind in ("ord", "num") and self._day_ok(self.t[p]):
+                    day = self._day_val(self.t[p])
+                    a = p
+                elif self.free(p) and self.t[p].kind == "word" and self.t[p].low in ORD_WORDS:
+                    day = ORD_WORDS[self.t[p].low]
+                    a = p
+                    if p - 1 >= 0 and self.free(p - 1) and self.t[p - 1].low in ("twenty", "thirty"):
+                        day += WORD_NUMS[self.t[p - 1].low]
+                        a = p - 1
+                if day is None:
+                    q = i + 1
+                    if self.free(q) and self.t[q].kind in ("ord", "num") and self._day_ok(self.t[q]):
+                        day = self._day_val(self.t[q])
+                        b = q + 1
+                    elif self.free(q) and self.t[q].kind == "word" and self.t[q].low in ORD_WORDS:
+                        day = ORD_WORDS[self.t[q].low]
+                        b = q + 1
+                    elif self.free(q) and self.t[q].kind == "word" and self.t[q].low in ("twenty", "thirty") and self.is_word(q + 1, ORD_WORDS):
+                        day = WORD_NUMS[self.t[q].low] + ORD_WORDS[self.t[q + 1].low]
+                        b = q + 2
+                q = b
+                if self.tk(q) is not None and self.t[q].low == "," and self.free(q):
+                    q2 = q + 1
+                else:
+                    q2 = q
+                yr = self.read_year(q2)
+                year = 0
+                flags = {"date_words"}
+                if yr is not None:
+                    year, jj = yr
+                    b = jj
+                else:
+                    flags.add("year_missing")
+                if day is not None:
+                    self.emit(EntityType.DATE, [DateV(year, month, day)], a, b, flags)
+                    i = b
+                    continue
+            i += 1
+
+    def _day_ok(self, k):
+        try:
+            v = int(re.match(r"\d+", k.text).group(0))
+        except Exception:
+            return False
+        return 1 <= v <= 31 and ("," not in k.text) and ("." not in k.text)
+
+    def _day_val(self, k):
+        return int(re.match(r"\d+", k.text).group(0))
+
+    def read_year(self, i):
+        if not self.free(i):
+            return None
+        k = self.t[i]
+        if k.kind == "num" and re.fullmatch(r"(19|20)\d\d", k.text):
+            return int(k.text), i + 1
+        r = self.read_number(i, allow_point=False)
+        if r is None:
+            return None
+        v, _, j, fl = r
+        if "word_numeral" in fl and v in (19, 20):
+            r2 = self.read_number(j, allow_point=False)
+            if r2 is not None and 0 <= r2[0] < 100:
+                return int(v) * 100 + int(r2[0]), r2[2]
+        if "word_numeral" in fl and 2000 <= v <= 2099:
+            return int(v), j
+        return None
+
+    def numeric_dates(self):
+        for i, k in enumerate(self.t):
+            if k.kind == "numdate" and self.free(i):
+                parts = re.split(r"[-/]", k.text)
+                vals = [int(p) for p in parts]
+                cands = []
+                if len(parts[0]) == 4:
+                    y, m, d = vals
+                    if 1 <= m <= 12 and 1 <= d <= 31:
+                        cands.append(DateV(y, m, d))
+                else:
+                    a, b, y = vals
+                    if len(parts[2]) == 2:
+                        ys = [2000 + y, 1900 + y]
+                    else:
+                        ys = [y]
+                    for yy in ys:
+                        if 1 <= b <= 12 and 1 <= a <= 31:
+                            cands.append(DateV(yy, b, a))
+                        if 1 <= a <= 12 and 1 <= b <= 31 and a != b:
+                            cands.append(DateV(yy, a, b))
+                if cands:
+                    self.emit(EntityType.DATE, cands, i, i + 1, {"numeric_date"}, k.text)
+
+    def times(self):
+        for i, k in enumerate(self.t):
+            if not self.free(i):
+                continue
+            if k.kind == "time":
+                h, m = map(int, k.text.split(":"))
+                mer = self.t[i + 1].low if self.is_word(i + 1, {"am", "pm"}) else None
+                b = i + (2 if mer else 1)
+                self._emit_time(h, m, mer, i, b)
+            elif k.kind == "num" and re.fullmatch(r"\d{1,2}\.\d{2}", k.text):
+                h, m = map(int, k.text.split("."))
+                mer = self.t[i + 1].low if self.is_word(i + 1, {"am", "pm"}) else None
+                pq = i - 1
+                while pq >= 0 and self.t[pq].kind == "punct" and self.t[pq].text in ",:":
+                    pq -= 1
+                prevw = self.t[pq].low if pq >= 0 and self.t[pq].kind == "word" else ""
+                nextw = self.t[i + 1].low if self.is_word(i + 1) else ""
+                if h <= 23 and m <= 59 and (mer or prevw in ("at", "time", "by", "before", "after") or nextw in ("ist", "hours", "utc")):
+                    self._emit_time(h, m, mer, i, i + (2 if mer else 1))
+            elif k.kind == "num" and re.fullmatch(r"\d{1,2}", k.text) and self.is_word(i + 1, {"o'clock", "oclock"}) and self.is_word(i + 2, {"am", "pm"}) and 1 <= int(k.text) <= 12:
+                self._emit_time(int(k.text), 0, self.t[i + 2].low, i, i + 3)
+            elif k.kind == "num" and re.fullmatch(r"\d{1,2}", k.text) and self.is_word(i + 1, {"am", "pm"}) and 1 <= int(k.text) <= 12:
+                self._emit_time(int(k.text), 0, self.t[i + 1].low, i, i + 2)
+            elif k.kind == "word" and k.low in WORD_NUMS and k.low not in ("oh", "o"):
+                r = self.read_number(i, allow_point=False)
+                if r is None:
+                    continue
+                h, _, j, _f = r
+                if 1 <= h <= 12 and self.is_word(j, {"o'clock", "oclock"}) and self.free(j):
+                    j += 1
+                    if self.is_word(j, {"am", "pm"}) and self.free(j):
+                        self._emit_time(int(h), 0, self.t[j].low, i, j + 1)
+                elif 1 <= h <= 12 and self.is_word(j, {"am", "pm"}) and self.free(j):
+                    self._emit_time(int(h), 0, self.t[j].low, i, j + 1)
+                elif 1 <= h <= 12 and self.free(j):
+                    if self.is_word(j, {"oh"}):
+                        j += 1
+                    r2 = self.read_number(j, allow_point=False)
+                    if r2 is not None and 0 < r2[0] < 60 and self.is_word(r2[2], {"am", "pm"}):
+                        self._emit_time(int(h), int(r2[0]), self.t[r2[2]].low, i, r2[2] + 1)
+
+    def _emit_time(self, h, m, mer, a, b):
+        if m > 59 or h > 23:
+            return
+        flags = {"time"}
+        if mer:
+            hh = h % 12 + (12 if mer == "pm" else 0)
+            self.emit(EntityType.TIME, [TimeV(hh, m)], a, b, flags | {"meridiem"})
+        elif h <= 12:
+            self.emit(EntityType.TIME, [TimeV(h, m), TimeV((h % 12) + 12, m)] if h != 0 else [TimeV(0, m)], a, b, flags | {"no_meridiem"})
+        else:
+            self.emit(EntityType.TIME, [TimeV(h, m)], a, b, flags)
+
+    def idents(self):
+        i = 0
+        while i < self.n:
+            if not self.free(i) or not self._ident_ok(i):
+                i += 1
+                continue
+            j = i
+            parts = []
+            last_end_ok = i
+            while j < self.n and self.free(j):
+                k = self.t[j]
+                if self._ident_ok(j) or (parts and k.kind == "word" and k.text.isupper() and 2 <= len(k.text) <= 4 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm")):
+                    parts.append(self._ident_text(k))
+                    j += 1
+                    last_end_ok = j
+                    continue
+                if k.kind == "punct" and k.text in ",-/" and j + 1 < self.n and self.free(j + 1) and self._ident_ok(j + 1):
+                    j += 1
+                    continue
+                break
+            text = "".join(parts)
+            has_digit = any(c.isdigit() for c in text)
+            has_alpha = any(c.isalpha() for c in text)
+            multi_tokens = len(parts) >= 2
+            ok = False
+            if has_digit and has_alpha and len(text) >= 4:
+                ok = True
+            elif has_digit and not has_alpha and (len(text) >= 5 or (text.startswith("0") and len(text) >= 3) or (multi_tokens and len(text) >= 4)):
+                ok = True
+            elif has_alpha and not has_digit and multi_tokens and len(text) >= 3 and all(len(p) == 1 for p in parts):
+                ok = True
+            if ok:
+                self.emit(EntityType.IDENT, [Ident(text.upper())], i, last_end_ok, {"ident_run"}, text)
+                i = last_end_ok
+            else:
+                i += 1
+
+    def _ident_ok(self, i):
+        k = self.t[i]
+        if k.kind in ("alnum", "mix"):
+            return True
+        if k.kind == "num":
+            return "," not in k.text and "." not in k.text
+        if k.kind == "word":
+            if k.low in DIGIT_WORDS and k.low != "oh":
+                return not self._after_point(i)
+            if len(k.text) == 1 and k.text.isupper():
+                return True
+            if k.text.isupper() and 2 <= len(k.text) <= 6 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa"):
+                nxt = self.tk(i + 1)
+                return nxt is not None and nxt.kind in ("num", "mix") and "," not in nxt.text
+        return False
+
+    def _after_point(self, i):
+        q = i - 1
+        while q >= 0 and self.t[q].kind == "word" and self.t[q].low in DIGIT_WORDS:
+            q -= 1
+        return q >= 0 and self.t[q].kind == "word" and self.t[q].low == "point"
+
+    def _ident_text(self, k):
+        if k.kind == "word" and k.low in DIGIT_WORDS:
+            return str(DIGIT_WORDS[k.low])
+        return k.text.replace("-", "").replace("/", "")
+
+    def numbers(self):
+        i = 0
+        while i < self.n:
+            if not self.free(i):
+                i += 1
+                continue
+            k = self.t[i]
+            starts_number = k.kind in ("num", "badnum") or (k.kind == "word" and (k.low in WORD_NUMS or k.low in SCALES))
+            sym_before = k.kind == "sym" and k.text in CURRENCY_SYMS
+            cur_before = k.kind == "word" and k.low in CURRENCY_WORDS
+            if not (starts_number or sym_before or cur_before):
+                i += 1
+                continue
+            a = i
+            cur_code = None
+            flags = set()
+            j = i
+            if sym_before:
+                cur_code = CURRENCY_SYMS[k.text]
+                j = i + 1
+                flags.add("currency_symbol")
+            elif cur_before:
+                if not (self.free(i + 1) and self.tk(i + 1) is not None and (self.t[i + 1].kind == "num" or self.t[i + 1].low in WORD_NUMS)):
+                    i += 1
+                    continue
+                cur_code = CURRENCY_WORDS[k.low]
+                j = i + 1
+                flags.add("currency_word")
+            self._alts = None
+            r = self.read_number(j)
+            if r is None:
+                i += 1
+                continue
+            value, places, e, nf = r
+            alts = self._alts
+            flags |= nf
+            if self.is_word(e, {"percent"}) and self.free(e) or (self.tk(e) is not None and self.t[e].kind == "sym" and self.t[e].text == "%" and self.free(e)):
+                self.emit(EntityType.PERCENT, [Percent(value, places)], a, e + 1, flags | {"percent"})
+                i = e + 1
+                continue
+            if cur_code is None and self.is_word(e, set(CURRENCY_WORDS)) and self.free(e):
+                cur_code = CURRENCY_WORDS[self.t[e].low]
+                e += 1
+                flags.add("currency_word")
+                r2 = self._minor(e)
+                if r2:
+                    frac, e = r2
+                    value += frac
+                    places = max(places, 2)
+                    flags.add("minor_unit")
+            elif cur_code is not None:
+                r2 = self._minor(e)
+                if r2:
+                    frac, e = r2
+                    value += frac
+                    places = max(places, 2)
+                    flags.add("minor_unit")
+            neg = False
+            q = a - 1
+            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-")):
+                neg = True
+                a = q
+                flags.add("sign_word")
+            direction = Direction.NONE
+            q = e
+            if self.tk(q) is not None and self.t[q].kind == "punct" and self.t[q].text == "," and self.free(q):
+                q += 1
+            if self.is_word(q, set(DIR_WORDS)) and self.free(q):
+                direction = DIR_WORDS[self.t[q].low]
+                e = q + 1
+                flags.add("direction_word")
+            elif a - 2 >= 0 and self.is_word(a - 1, {"of"}) and self.is_word(a - 2, {"debit", "credit"}) and self.free(a - 2) and cur_code:
+                direction = DIR_WORDS[self.t[a - 2].low]
+                a = a - 2
+                flags.add("direction_word")
+            vals = alts if alts else [value]
+            if cur_code:
+                self.emit(EntityType.MONEY, [Money(v, cur_code, neg, direction, places) for v in vals], a, e, flags)
+            else:
+                self.emit(EntityType.NUMBER, [Number(-v if neg else v, places) for v in vals], a, e, flags)
+            i = e
+
+    def _minor(self, e):
+        k = self.tk(e)
+        skip = 0
+        if k is not None and k.kind == "punct" and k.text == ",":
+            skip = 1
+        if self.is_word(e + skip, {"and"}):
+            skip += 1
+        r = self.read_number(e + skip, allow_point=False)
+        if r is None:
+            return None
+        v, _, j, _f = r
+        if self.is_word(j, MINOR_WORDS) and 0 <= v < 100:
+            return v / Decimal(100), j + 1
+        return None
+
+    def run(self):
+        self.numeric_dates()
+        self.month_day_year()
+        self.times()
+        self.idents()
+        self.numbers()
+        self.out.sort(key=lambda o: o.token_span[0])
+        return self.out
+
+
+def parse_spoken(text: str) -> list:
+    return _Parser(text).run()
