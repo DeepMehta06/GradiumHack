@@ -1,6 +1,7 @@
 """One-call notebook entry points: offline self-test, verifier controls, contest-passage coverage and live runs, dev benchmark, findings reproduction, sealed-hash check."""
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import os
@@ -153,6 +154,13 @@ def selftest() -> dict:
         "spoken word time after a cue": lambda: [(o.values[0].hour, o.values[0].minute) for o in parse_spoken("meet at seven oh four") if o.type == EntityType.TIME] == [(7, 4)],
         "comma after a decimal amount keeps the decimals": lambda: [o.values[0].scale for o in parse_spoken("came to $1,814,342.28, including tax.") if o.type == EntityType.MONEY] == [2],
         "single wrong digit is never VERIFIED": lambda: "VERIFIED" not in _verify_against("Amount due: \u20b91,23,456", "Amount due: \u20b91,23,457", inr),
+        "bare numbers and operators are checked (75% of 200 = 150)": lambda: [e[1] for e in ents("75% of 200 = 150", usd)] == ["75%", "200", "=", "150"],
+        "garbled operand is caught ('two fifty' for 200 = 150)": lambda: "MISMATCH" in _heard("75% of 200 = 150.", "seventy five percent of two fifty.", usd),
+        "dropped 'minus' is caught": lambda: "MISMATCH" in _heard("148 - 10 = 138.", "one hundred forty eight ten equals one hundred thirty eight.", usd),
+        "dropped decimal point is caught": lambda: _heard("Reading: 935.490912 at noon.", "Reading: 935490912 at noon.", usd) == ["MISMATCH"],
+        "'fourteen ninety five dollars' is never a silent pass": lambda: _heard("Sold for $1,495.", "sold for fourteen ninety five dollars", usd) == ["NEEDS_HUMAN_REVIEW"],
+        "STT digit-run time '1430' after a cue": lambda: _heard("Lands at 14:30.", "lands at 1430", usd) == ["VERIFIED"],
+        "phone read in pairs": lambda: _heard("Call (503) 804-3624.", "call five zero three eight zero four thirty six twenty four", usd) == ["VERIFIED"],
         "transcript None is contained": lambda: fault("none"),
         "empty transcript is never a pass": lambda: fault("empty"),
         "voice exception is contained": lambda: fault("raise"),
@@ -168,6 +176,14 @@ def selftest() -> dict:
         print(("PASS " if ok else "FAIL ") + name)
     print(f"{sum(results.values())}/{len(results)} offline self-test cases passed (voice used in fault cases is a labelled mock).")
     return results
+
+
+def _heard(written: str, transcript: str, cfg: DocumentConfig) -> list:
+    """Statuses for a written text judged against a fixed transcript (taken from public third-party STT output)."""
+    chunks = plan_chunks(extract(written, cfg))
+    ents = [e for c in chunks for e in c.entities]
+    res, _ = RepairEngine(None, cfg)._verify(dataclasses.replace(chunks[0], entities=ents), transcript)
+    return [r.status.value for r in res]
 
 
 def _verify_against(written: str, spoken_source: str, cfg: DocumentConfig) -> list:

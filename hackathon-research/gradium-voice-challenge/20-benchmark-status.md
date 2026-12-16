@@ -93,3 +93,88 @@ Where raw speech failed in this run (verifier-estimated, all in arm A): 24-hour 
 Local account: 119,065 → 113,329 credits (this session's only live spend, 5,857 estimated). Notebook account untouched this session (≈110,300 from earlier). No heldout split and no sealed test file opened (sealed hash prefix `e750219e6eaf750a`).
 
 Next: (1) re-upload `notebook/gradium_verifier.py` (now 172,967 bytes, includes every fix above; `check_notebook.py` passes) and re-run the notebook demo/controls; (2) listen to the finding-candidate clips and the 40-clip audit sheet; (3) once the code is frozen, run the heldout splits **once** (`bench_text.py ... --heldout`) and the sealed test **once**, in the notebook; (4) optionally extend the live comparison to the Dograh-style categories with the notebook account.
+
+
+## 8. Coverage and robustness pass (16 Dec 2026, zero credits, local)
+
+Goal: close the open limitations L-01, L-02, L-04, L-09 and L-10 without adding false accepts. All numbers are dev+val, so they are post-hoc (the code was tuned while looking at these splits). The heldout splits and the sealed test are still unopened. `run_tests.ps1` gives **183 tests passing**, 18 of them new in `tests/test_session3_regressions.py`. The notebook `selftest()` passes 24/24, including 7 new cases.
+
+**What changed (general rules, not keyed to individual sentences):**
+- **New checked entities:**
+  - bare cardinals and decimals (`NUMBER`), including signed measurements, grouped quantities, the Qty column of invoice tables and operands;
+  - arithmetic operators between numbers (`+ - = × ÷`), which must be heard, in order;
+  - phone numbers (`IDENT`), with the written grouping kept when spoken.
+
+  Still in the not-checked list: codes, ranges, ratios, versions, year-less dates, legal citations, clock notation like `9 h 30`, ungrouped runs of 5+ digits and leading-zero numbers.
+- **Parser:** now reads:
+  - digit-by-digit readings ("five five nine nine") and "two oh four";
+  - year readings ("nineteen ninety eight") and phone pair readings ("thirty six twenty four");
+  - STT digit-run times after a cue ("at 1430", "1800 hours"), split times ("at 3, 52") and glued meridiems ("2pm");
+  - "27th, July" and cents-only amounts.
+
+  Also: it tells binary minus from a sign, and unit abbreviations in caps ("26 HR") no longer join identifiers.
+- **Never a silent pass:** colloquial pair readings ("fourteen ninety five dollars", "forty six thirty seven feet") keep both readings and go to NEEDS_HUMAN_REVIEW. A 3-digit time run ("at 704") also goes to NEEDS_HUMAN_REVIEW, not MISMATCH.
+- **Aligner:** a bare number gets the words written just before it as an answer-blind binding label, with operators named as spoken (`=` becomes "equals"). Siblings that share a label bind by order.
+
+**Dograh (third-party TTS, Whisper / Nova-3 transcripts, 5,684 / 5,700 records):**
+
+| | covered records | label OK & verified | label OK & flagged | label wrong & flagged | label wrong & verified |
+|---|---|---|---|---|---|
+| Whisper before | 672 | 234 | 53 | 275 | 110 |
+| Whisper after | **2,085** | **747** | **37** | **1,114** | 187 |
+| Nova-3 before | 670 | 294 | 22 | 318 | 36 |
+| Nova-3 after | **2,087** | **602** | 159 | **1,224** | 102 |
+
+How to read this table:
+- **Coverage tripled.** The verifier now flags about 4 times as many label-wrong records.
+- **Nova-3 "label OK & flagged" rose** because new categories are covered. Most of these are deliberate NEEDS_HUMAN_REVIEW cases:
+  - colloquial pair readings (Unit 32, Currency 16);
+  - phone numbers read as group cardinals ("five hundred three, eight hundred four…"). These are not reassembled because that would need the expected value.
+- **"Label wrong & verified" rose with coverage.** A manual text audit sampled every new category. In each case the error was in a word the verifier does not check (unit words "ml"→"mole", street types "Pl"→"Peel", compass letters) or was a label artefact (identical transcript).
+- **Two genuine false accepts were found and fixed.** Both were introduced during this pass:
+  - a decimal read as a dotted phone number (`935.490912` heard as `935490912` was VERIFIED);
+  - dropped operators ("148 ten equals 138").
+
+  Math "label wrong & verified" is now 0 for both ASRs.
+
+**Dograh reference readings (correct speech by construction):**
+- 100%: Cardinal 31/31, Decimal 32/32, Mathematical Expression 33/33, Phone 22/22, Unit 31/31, Currency 33/33, Time 33/33, Date 21/21.
+- Partial: Geographic 25/31; Address 19/32 (the rest are street numbers spoken in hundreds-pairs, which go to review).
+
+**Clean round trips:**
+- Hyperbots: 4,029/4,029 VERIFIED (previously 2,776 checked entities).
+- Gradium hard sentences: EN 249/249, DE 250/250, ES 241/241, PT 225/225, FR 232/233 (previously EN 96, DE 69, ES 73, PT 58, FR 71/72).
+- Not-checked digit tokens in the EN hard sentences: 371 → 178.
+
+**Unchanged:**
+- Synthetic controls: 0 missed, 0 wrong, 0 false alarms; 100% detection of every injected error class; swap detection 135/135 and 105/105.
+- Hyperbots extraction recall (1.000 with the oracle config, 0.6375 with no config) and SROIE.
+
+**Not done:** the saved live Gradium transcripts (`artifacts/`) are not in the repository, so the live arm results in sections 4-5 were not replayed with this code. Re-run them in the notebook.
+
+## 9. Live run in the TensorTonic notebook (16 Dec 2026, Aayush Kolte's notebook, saved as Version 1)
+
+Built from `notebook/cells.json` (55 cells). The key was supplied by the platform as `GRADIUM_API_KEY`. Python 3.11.12; ipywidgets is missing, and nothing depends on it. Offline checks passed: self-test 24/24, controls 70 clean entities with 0 false alarms and 100 % detection, sealed hash match. On the 30 contest passages the extractor finds 110 entities, with 71 digit tokens not checked.
+
+The live runs found three defects; all were fixed and re-run (B-35 to B-37):
+- Dr/Cr amounts were UNRESOLVED because STT put a full stop before a trailing "Debit".
+- "50 lb" heard as "50 pounds" competed with the fare.
+- Lead-word labels were matched non-adjacently (PIN 7719 vs 4.93).
+
+**Contest passages after the fixes** (one run, verifier-estimated, 2,936 credits): all critical values pass in all 4 passages.
+
+| Passage | Result | Credits |
+|---|---|---|
+| inv-001 | 11/11 VERIFIED | 709 |
+| inv-002 | 7/7 VERIFIED, first attempt (before the fix: 3 UNRESOLVED Dr/Cr) | 507 |
+| bk-001 | 5 VERIFIED + 2 CORRECTED_AND_VERIFIED | 1,077 |
+| mixed-001 | 4 VERIFIED + 1 CORRECTED_AND_VERIFIED | 643 |
+
+**Demo document:** 7 VERIFIED and 1 UNVERIFIABLE (name) on the first attempt, 434 credits.
+
+**Findings reproduced live:**
+- F1: ₹1,13,498.33 heard as "1,013,498 rupees 33 cents"; ₹52,27,374 heard as 52,207,374.
+- F2: "Dr" heard as "drive" and "Cr" as "crown" (DIRECTION_LOST).
+- F3: 01/08/2027 (DMY) heard as "January 8th, 2027".
+
+**Not run:** the arm comparison (cell 51), to keep within the 10K credit cap. Total spent in this session: 7,867 credits. Session IDs are in the saved notebook outputs.

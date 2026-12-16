@@ -29,17 +29,37 @@ Severity: **S1** silent wrong value or wrong claim of verification; **S2** false
 
 | B-21 | S2 | hard suite (self-inflicted) | The new cue-gated word-time parser pre-empted "at eleven fifty p m", producing meridiem-less alternatives → NEEDS_HUMAN_REVIEW on 24-hour times (EN round trip fell 96→90) | word-time rule defers when a meridiem/o'clock follows; regression test added |
 
+| B-22 | S2 | Dograh (Nova-3) | "fourteen ninety five dollars" for $1,495 → VALUE_MISMATCH (L-01) | A pair reading before a currency word keeps both readings (1495 / 14.95) → NEEDS_HUMAN_REVIEW, never a pass |
+| B-23 | S2 | Dograh (Whisper), live arm A | STT digit-run times ("at 1430", "1800 hours"), split times ("at 3, 52") and glued "2pm" were missed (L-02, L-10) | Digit-run and split-digit times are read after a time cue; 3-digit runs ("704") → NEEDS_HUMAN_REVIEW; a glued meridiem is split off |
+| B-24 | S2 | live arm A | "seven cents" for $0.07 was not parsed (L-09) | Amounts in cents, paise or pence alone are read |
+| B-25 | S2 | Dograh (Whisper) | "27th, July 1981" (with a comma) was missed | An ordinal day may be followed by a comma |
+| B-26 | S2 | Gradium hard (FR) | Two times under the same label → BINDING_AMBIGUOUS | Siblings sharing a label bind by order when the binding is one-to-one |
+| B-27 | S1 | Dograh math | "75% of 200 = 150" spoken "seventy five percent of two fifty" was reported verified, because only the 75% was checked (L-04) | Bare NUMBER entities and operator entities |
+| B-28 | **S1** | Dograh audit (introduced and caught in this pass) | `935.490912` matched the new phone rule (dot as separator) and was reduced to digits, so a dropped decimal point was VERIFIED | A single dot is a decimal point, never a phone separator |
+| B-29 | S1 | Dograh audit | "148 - 10 = 138" spoken without "minus" was verified | Operators must be heard, in order (OPERATOR_NOT_HEARD) |
+| B-30 | S2 | Hyperbots clean | Table cells spoken as "twenty-one ten Australian dollars" were merged into 2,110 | Whitespace columns are rendered with ", " |
+| B-31 | S2 | Hyperbots clean | "500mm, seven" and "18x12x10, three" were joined into one identifier | A written code and a spelled digit never join across a comma |
+| B-32 | S2 | Dograh | "eighty one KRP" became identifier 1KRP; "26 HR" and "8746 LB" became identifiers | A digit word ending a compound number never starts an identifier; unit abbreviations never join one |
+| B-33 | S2 | Dograh math | "705 minus 30" was parsed as 705 and -30 | A minus or hyphen right after a number is binary |
+| B-34 | S2 | Dograh (Whisper) | "at 212 719 8201" and "at seven zero two seven…" were taken by the time rules | A time never runs on into more digits |
+
+| B-35 | S2 | live notebook (inv-002) | STT wrote "$23.49. Debit November 4": a trailing direction after a full stop reads as the next line's label → 3 UNRESOLVED | the default style speaks the direction first ("debit of …"); DIGITS_WORD keeps it trailing as a repair alternative |
+| B-36 | S2 | live notebook (bk-001) | "50 lb" heard as "50 pounds" (GBP) competed with the USD fare → BINDING_AMBIGUOUS | a different spoken currency counts against binding to a money field; every unlabelled entity gets lead-word labels |
+| B-37 | S2 | live notebook (mixed-001) | lead words ("Toyota Camry") were matched anywhere in the 6-word context, so 4.93 and PIN 7719 claimed each other | lead-word labels count only when they immediately precede the value; "R 245 p.m." (digit run + meridiem) is read as a time |
+
 ## Open limitations (documented, not fixed)
 
 | ID | Sev | Description | Evidence |
 |---|---|---|---|
-| L-01 | S2 | Colloquial pair readings ("fourteen ninety five dollars" for $1,495) are flagged | Nova-3, 16 of 85 correct-labelled currency records |
+| L-01 | S2 | Colloquial pair readings ("fourteen ninety five dollars" for $1,495) go to human review (by design since B-22) | Nova-3, 16 of 85 correct-labelled currency records |
 | L-02 | S2 | Times transcribed as digit runs without a separator ("704", "118", "352") cannot be separated from numbers by an answer-blind parser; flagged | Whisper, 49 of 98 correct-labelled time records |
 | L-03 | S2 | SROIE receipts: 33 % of totals not captured; 13 % of captured "totals" are a different total line (tax-summary column, pre-rounding amount) | 157 dev+val receipts |
-| L-04 | S2 | Not extracted at all: bare cardinals, decimals, ordinals, fractions, phones, units, ISBN, URLs, versions, drug doses (reported as "not checked") | Dograh coverage 0 for those categories |
+| L-04 | S2 | Still not checked: ordinals, fractions, unit words, ISBNs, URLs, versions, ranges, legal citations, street and compass words. Cardinals, decimals, phone numbers and operators are checked since B-27 | Dograh coverage 0 for those categories |
 | L-05 | S1-risk | Non-English text with English-looking numbers is still extracted and spoken with an English voice; only decimal-comma/grouping forms abstain | hard sentences DE/ES/FR/PT |
-| L-06 | S2 | Dr/Cr with a full stop from the STT stays DIRECTION_LOST (kept conservative) | notebook inv-002 |
+| L-06 | S2 | Dr/Cr with a full stop from the STT stays DIRECTION_LOST (kept conservative); avoided since B-35 by speaking the direction first | notebook inv-002 |
 | L-07 | — | All speech-correctness numbers are verifier-estimated; no listening audit has been done | — |
 | L-09 | S2 | `$0.07` spoken/heard as "seven cents" (no major unit) is not parsed as money; flagged | live arm A, 1 entity |
 | L-10 | S2 | Gradium STT returns 24-hour times as digit runs ("1430", "1800") — flagged in raw arms, repaired by arm D | live, 5 of 42 entities |
 | L-08 | — | Dograh labels are automatic and noisy; agreement tables are leads, audited by reading text only | doc 20 |
+| L-11 | S2 | Phone numbers read as group cardinals ("five hundred three, eight hundred four, …") are flagged; reassembling them would need the expected value | Nova-3, ~30 phone records |
+| L-12 | S2 | 3-digit STT time runs ("at 704") and colloquial pairs go to human review even when the audio was right | Whisper: 11 time records; Nova-3: 32 unit records |

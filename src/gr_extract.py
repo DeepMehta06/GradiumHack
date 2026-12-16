@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Optional
 
-from gr_core import (Chunk, DateV, Direction, DocumentConfig, Entity, EntityType, Ident, Interp, Money, Name, Percent,
+from gr_core import (Chunk, DateV, Direction, DocumentConfig, Entity, EntityType, Ident, Interp, Money, Name, Number, Percent,
                      RunConfig, TimeV)
 from gr_numwords import MONTHS, MONTH_ABBR
 
@@ -83,8 +83,8 @@ CUR = r"(?:₹|\$|€|£|(?<![A-Za-z$])(?:Rs\.?|INR|AU\$|CA\$|US\$|A\$|C\$|USD|A
 MULT_WORDS = {"thousand": 3, "million": 6, "mn": 6, "billion": 9, "bn": 9, "lakh": 5, "lakhs": 5, "lac": 5, "lacs": 5, "crore": 7, "crores": 7}
 MULT_LETTERS = {"k": 3, "m": 6, "b": 9}
 MONEY_RE = re.compile(rf"(?P<lp>\()?\s*(?P<sign>[-−–])?\s*(?:(?P<c1>{CUR})\s*)?(?P<n>{NUM})(?:\s*(?P<mw>billion|bn|million|mn|thousand|crores?|lakhs?|lacs?)\b|(?P<ms>[BMK])\b)?(?:\s*(?P<c2>{CUR}))?\s*(?P<rp>\))?(?:\s*(?P<dir>Dr|Cr|DR|CR)\b\.?)?", re.I)
-FOREIGN_NUM_RE = re.compile(r"(?<![\w.,])(?:\d{1,3}(?:[.\u00a0\u202f' ]\d{3})+,\d+|\d+,\d{1,2})(?!\d|,\d)")
-PCT_RE = re.compile(r"(?P<n>\d+(?:\.\d+)?)\s*%")
+FOREIGN_NUM_RE = re.compile(r"(?<![\w.,=\[])(?:\d{1,3}(?:[.\u00a0\u202f' ]\d{3})+,\d+|\d+,\d{1,2})(?!\d|,\d)")
+PCT_RE = re.compile(r"(?P<n>\d+(?:\.\d+)?)\s*(?:%|percent\b|per\s+cent\b)", re.I)
 TIME_RE = re.compile(r"(?<![\d:])\b(?P<h>\d{1,2}):(?P<m>\d{2})(?![\d:]|[,.]\d)\s*(?P<mer>am|pm|a\.m\.|p\.m\.)?", re.I)
 TIME_HOUR_RE = re.compile(r"(?<![\d:.,/-])\b(?P<h>\d{1,2})\s*(?P<mer>am|pm|a\.m\.|p\.m\.)(?![\w])", re.I)
 DATE_NUM_RE = re.compile(r"(?<![\w./-])(?P<a>\d{1,2})[/\-.](?P<b>\d{1,2})[/\-.](?P<y>\d{4}|\d{2})(?![\w]|[./-]\d)")
@@ -110,6 +110,32 @@ _NUMCELL = r"\d[\d,]*(?:\.\d+)?"
 WS_ROW_RE = re.compile(rf"\s{{2,}}(?P<q>{_NUMCELL})\s{{2,}}(?P<u>{_NUMCELL})\s{{2,}}(?P<a>{_NUMCELL})\s*$")
 WS_HEADER_RE = re.compile(r"(?i)^(?=.*\b(?:qty|quantity)\b)(?=.*\b(?:unit\s*price|price|rate)\b)(?=.*\b(?:amount|total)\b)")
 DOC_CURRENCY_MARKERS = (("INR", r"₹|\bINR\b|\bRs\.?(?=\s*\d)"), ("EUR", r"€|\bEUR\b"), ("GBP", r"£|\bGBP\b"), ("USD", r"\bUSD\b"))
+BARE_NUM_RE = re.compile(r"(?<![\w.,/:#@+$€£₹°½\-−–=\[])(?<![A-Za-z_]\()(?P<sign>[-−](?=\d))?(?P<n>(?!0\d)(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)(?:\.\d+)?)"
+                         r"(?![\w/:@½%,.]\d|[\w/:@½%]|[-–]\d|\.\w|,\d)")
+_NUM_BLOCK_PREV = frozenset({"version", "v", "ver", "python", "ios", "android", "ubuntu", "windows", "macos", "release", "build", "page", "pp", "p",
+                             "no", "nr", "flight", "platform", "gate", "seat", "isbn", "tel", "phone", "fax", "mobile", "ext", "zip", "pin"})
+_TIME_CUE_WORDS = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
+_SECTION_WORDS = frozenset({"part", "section", "sec", "article", "art", "clause", "chapter", "ch", "rule", "paragraph", "para", "item", "step", "figure", "fig", "table"})
+_UNIT_CAPS = frozenset({"gb", "mb", "tb", "kb", "ghz", "mhz", "khz", "hz", "kg", "km", "cm", "mm", "ml", "kw", "kwh", "mw", "hp", "rpm", "mph", "kph", "dpi", "fps"})
+_SYMBOL_WORDS = {"=": "equals", "+": "plus", "×": "times", "x": "times", "÷": "divided", "*": "times", "-": "minus", "−": "minus", "/": "over"}
+OPERATOR_RE = re.compile(r"(?<=[\d%])\s*(?P<op>[+=×÷−]|(?<=\s)[-*x](?=\s))\s*(?=\d)")
+OPERATOR_WORDS = {"+": "plus", "=": "equals", "×": "times", "x": "times", "*": "times", "÷": "divided by", "−": "minus", "-": "minus"}
+PHONE_RE = re.compile(r"(?<![\w+.,/-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,5}\)[\s.-]?\d{2,8}|0|\d{2,8})(?:[ .-]\d{1,8}){1,4}(?![\w-]|[.,]\d)")
+
+
+def _lead_words(before: str) -> list:
+    """The one or two words written just before a value, used as an answer-blind binding label (operators are named as spoken)."""
+    out = []
+    for m in reversed(list(re.finditer(r"[A-Za-z]+|[=+×÷*/−-]|[.;:!?\d]", before[-40:]))):
+        tok = m.group(0)
+        if len(out) == 2 or re.fullmatch(r"[.;:!?\d]", tok):
+            break
+        if tok in _SYMBOL_WORDS:
+            if not out:
+                out.insert(0, _SYMBOL_WORDS[tok])
+            break
+        out.insert(0, tok.lower())
+    return ["^" + " ".join(out)] if out else []  # '^': must be the words heard immediately before the value
 ABBREVS = {r"\bA/c\b": ("account", "A/c"), r"\bLtd\.?": ("limited", "Ltd"), r"\bPvt\.?": ("private", "Pvt"), r"\bp\.a\.": ("per annum", "p.a.")}
 
 
@@ -278,6 +304,8 @@ class Extractor:
     def _new(self, etype, span, surface, canonical, blk, interp=Interp.RESOLVED, cands=None, evid=None, crit=None, labels=None, role=None):
         self._n += 1
         crit = crit if crit is not None else (blk.critical_hint if blk.critical_hint is not None else etype in (EntityType.MONEY, EntityType.DATE, EntityType.PERCENT, EntityType.IDENT, EntityType.TIME))
+        if not labels and not blk.role_labels and etype not in (EntityType.NAME, EntityType.ABBREV):
+            labels = _lead_words(self.text[blk.start:span[0]])
         e = Entity(id=f"e{self._n}", type=etype, span=span, surface=surface, canonical=canonical, interp=interp,
                    candidates=cands or [], interp_evidence=evid or [], role=role or blk.role, role_labels=list(labels or blk.role_labels),
                    critical=bool(crit), order=self._n)
@@ -309,10 +337,16 @@ class Extractor:
 
         if b.role == "ws_table_row":
             m = WS_ROW_RE.search(line)
+            q = m.group("q")
+            if re.fullmatch(r"[1-9]\d{0,3}", q):
+                take(m.start("q"), m.end("q"))
+                self._new(EntityType.NUMBER, (base + m.start("q"), base + m.end("q")), q, Number(_dec(q)), b, crit=True, role="quantity",
+                          labels=["quantity", "qty"])
             for grp, role, labels in (("u", "line_unit_price", ["unit price", "price"]), ("a", "line_amount", ["amount", "total"])):
                 a_, z_ = m.start(grp), m.end(grp)
                 take(a_, z_)
                 self._money(b, base, a_, z_, _Cell(m.group(grp)), "", None, (role, True, "money", labels))
+            self._numbers(b, base, line, free, take)
             return
         if b.expected_type in ("ident", "name"):
             value = line[vstart:].strip()
@@ -331,6 +365,7 @@ class Extractor:
                 if free(a, z):
                     take(a, z)
                     self._date(b, base, a, z, m, kind)
+        self._phones(b, base, line, free, take)
         for m in FOREIGN_NUM_RE.finditer(sect):
             a, z = off + m.start(), off + m.end()
             if free(a, z):
@@ -386,7 +421,79 @@ class Extractor:
             take(a, z)
             self._money(b, base, a, z, m, c, neg_override, prose)
         self._prose_idents(b, base, line, free, take)
+        self._numbers(b, base, line, free, take)
+        self._operators(b, base, line, free, take)
         self._abbrevs(b, base, line, taken)
+
+    def _operators(self, b, base, line, free, take):
+        """'705 - 30 = 675': the operators carry meaning, so each one between two checked numbers must be heard too."""
+        if self.cfg.lang != "en":
+            return
+        for m in OPERATOR_RE.finditer(line):
+            a, z = m.start("op"), m.end("op")
+            near = [e for e in self.entities if e.type in (EntityType.NUMBER, EntityType.PERCENT) and e.span[1] - base <= a and a - (e.span[1] - base) <= 3]
+            after = [e for e in self.entities if e.type == EntityType.NUMBER and e.span[0] - base >= z and (e.span[0] - base) - z <= 3]
+            if not (near and after) or not free(a, z):
+                continue
+            take(a, z)
+            word = OPERATOR_WORDS[m.group("op")]
+            self._new(EntityType.ABBREV, (base + a, base + z), m.group("op"), Name(word), b, crit=True, role="operator", labels=[word])
+
+    def _numbers(self, b, base, line, free, take):
+        """Bare cardinals and decimals (quantities, measurements, operands). Anything that looks like part of a code, range,
+        ratio, version, phone number, year-less date or clock time is left to the not-checked list instead."""
+        if self.cfg.lang != "en":
+            return
+        for m in BARE_NUM_RE.finditer(line):
+            a, z = m.start(), m.end()
+            n = m.group("n")
+            if not free(a, z):
+                continue
+            if "," not in n and "." not in n and len(n) >= 5:
+                continue
+            frac = n.partition(".")[2]
+            if frac and (len(frac) >= 2 and (frac.endswith("0") or frac.startswith("0"))):
+                continue
+            before = line[:a].rstrip()
+            after = line[z:].lstrip()
+            prev_word = re.search(r"([A-Za-z]+)\.?$", before)
+            next_word = re.match(r"([A-Za-z]+)", after)
+            if prev_word and prev_word.group(1).lower() in _NUM_BLOCK_PREV:
+                continue
+            if len(frac) == 2 and int(frac) < 60 and prev_word and prev_word.group(1).lower() in _TIME_CUE_WORDS:
+                continue
+            if any(w and (w.group(1).lower() in MONTHS or w.group(1).lower() in MONTH_ABBR) for w in (prev_word, next_word)):
+                continue
+            if re.search(r"\d[ .-]?$", line[:a]) or re.match(r"[ .-]?\d", line[z:]):
+                continue
+            if frac and prev_word and prev_word.group(1).lower() in _SECTION_WORDS:
+                continue
+            if re.match(r"\s?h\b", line[z:]) or re.search(r"\d\s?h\s*$", line[:a]):
+                continue  # '9 h-17 h', '2h 15': clock/duration notation, left in the not-checked list
+            if re.match(r"\s*[A-Z]\.(?:[A-Z]\.)+", line[z:]) or re.search(r"(?:[A-Z]\.){2,}$|§$", before):
+                continue
+            caps = [w.group(1) for w in (prev_word, next_word) if w and re.fullmatch(r"[A-Z]{2,4}", w.group(1))]
+            if any(c.lower() not in _UNIT_CAPS for c in caps):
+                continue
+            take(a, z)
+            value = _dec(n) * (-1 if m.group("sign") else 1)
+            self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], Number(value, _scale(n)), b, crit=True,
+                      role=b.role if b.role != "unknown" else "number", labels=list(b.role_labels) + _lead_words(before))
+
+    def _phones(self, b, base, line, free, take):
+        for m in PHONE_RE.finditer(line):
+            digits = re.sub(r"\D", "", m.group(0))
+            if not 9 <= len(digits) <= 13:
+                continue
+            seps = re.findall(r"(?<=\d)[ .-](?=\d)", m.group(0))
+            if "." in seps and (len(seps) < 2 or len(set(seps)) > 1):
+                continue  # '935.490912' is a decimal, not a phone number; dotted phones use dots throughout (415.555.0132)
+            a, z = m.start(), m.end()
+            if not free(a, z) or re.search(r"\b[A-Z]{1,3}\s?$", line[:a]) or re.search(r"isbn(?:-?1[03])?[\s:-]*$", line[:a], re.I) or re.match(r"\s?[A-Z]{1,3}\b", line[z:]):
+                continue
+            take(a, z)
+            self._new(EntityType.IDENT, (base + a, base + z), m.group(0), Ident(digits), b, crit=True, role="phone",
+                      labels=list(b.role_labels) + ["phone", "call", "number"] + _lead_words(line[:a]))
 
     def _prose_idents(self, b, base, line, free, take):
         if b.expected_type in ("money", "percent", "date", "time"):

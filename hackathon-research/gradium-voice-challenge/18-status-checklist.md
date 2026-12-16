@@ -1,6 +1,6 @@
 # Implementation status (updated only when something passes tests or a live run)
 
-Last updated 2026-12-13. Unit tests: 98 passing (`run_tests.ps1`). Tests that touch Gradium use an explicit MOCK voice (`tests/fakes.py`, `MockVoice`); no mock output is ever used in a report, benchmark or finding.
+Last updated 2026-12-16. Unit tests: 183 passing (see doc 20 section 8); earlier entry: 98 passing (`run_tests.ps1`). Tests that touch Gradium use an explicit MOCK voice (`tests/fakes.py`, `MockVoice`); no mock output is ever used in a report, benchmark or finding.
 
 | Component | State | Evidence |
 |---|---|---|

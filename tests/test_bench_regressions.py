@@ -142,7 +142,7 @@ class TestSpanBoundaries(unittest.TestCase):
 
     def test_currency_code_inside_a_word_is_not_a_currency(self):
         self.assertEqual(self.ents("Le conteneur 2210 4487 est au port."), [])
-        self.assertEqual(self.ents("Der Zähler zeigt 100 Eurokurse"), [])
+        self.assertEqual([e for e in self.ents("Der Zähler zeigt 100 Eurokurse") if e[0] == "money"], [])
 
     def test_euro_word_is_read_whole(self):
         self.assertEqual(self.ents("Cost 25 euros", default_currency=None), [("money", "25 euros")])
@@ -175,7 +175,7 @@ class TestRangesAndPositions(unittest.TestCase):
 
     def test_two_same_type_entities_bind_by_order_despite_other_types_between(self):
         out = verify_clean("Dose: 500 mg at 08:00 and 20:00.", DocumentConfig())
-        self.assertEqual([s for _a, s, _c in out], ["VERIFIED", "VERIFIED"])
+        self.assertEqual([s for _a, s, _c in out], ["VERIFIED", "VERIFIED", "VERIFIED"])
 
     def test_hyphen_after_a_number_is_a_range_not_a_minus_in_spoken_text(self):
         money = [o for o in parse_spoken("forty-sixty euros") if o.type == T.MONEY]

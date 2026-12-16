@@ -72,9 +72,15 @@ def compare(exp, obs) -> list:
             return ["LEADING_ZERO_LOST"]
         return ["IDENT_MISMATCH"]
     if isinstance(exp, Number):
-        if isinstance(obs, Number):
-            return [] if obs.value == exp.value else ["VALUE_MISMATCH"]
-        return ["TYPE_MISMATCH"]
+        if isinstance(obs, Money):
+            got = -obs.amount if obs.negative else obs.amount
+        elif isinstance(obs, (Number, Percent)):
+            got = obs.value
+        else:
+            return ["TYPE_MISMATCH"]
+        if got == exp.value:
+            return []
+        return ["SIGN_LOST"] if got == -exp.value else ["VALUE_MISMATCH"]
     if isinstance(exp, Name):
         return [] if isinstance(obs, Name) and obs.value.casefold() == exp.value.casefold() else ["NAME_MISMATCH"]
     return ["UNSUPPORTED_TYPE"]

@@ -7,18 +7,19 @@ from __future__ import annotations
 
 import difflib
 import re
+from decimal import Decimal
 from dataclasses import dataclass, field
 from typing import Optional
 
 from gr_compare import compare
-from gr_core import (Binding, DateV, Entity, EntityResult, EntityType, Ident, Interp, Number, ObservedEntity, RunConfig,
+from gr_core import (Binding, DateV, Entity, EntityResult, EntityType, Ident, Interp, Number, ObservedEntity, RunConfig, TimeV,
                      Status)
 
 NON_MACHINE = (EntityType.NAME, EntityType.ABBREV)
 COMPAT = {
     EntityType.MONEY: (EntityType.MONEY, EntityType.NUMBER),
     EntityType.PERCENT: (EntityType.PERCENT, EntityType.NUMBER),
-    EntityType.NUMBER: (EntityType.NUMBER,),
+    EntityType.NUMBER: (EntityType.NUMBER, EntityType.IDENT, EntityType.MONEY, EntityType.PERCENT, EntityType.TIME),
     EntityType.DATE: (EntityType.DATE,),
     EntityType.TIME: (EntityType.TIME,),
     EntityType.IDENT: (EntityType.IDENT, EntityType.NUMBER),
@@ -35,8 +36,13 @@ class AlignmentResult:
 
 
 def label_affinity(entity: Entity, obs: ObservedEntity) -> float:
-    labels = [l.lower().split() for l in entity.role_labels if l.strip()]
-    if not labels or not obs.context:
+    lead = [l[1:].lower().split() for l in entity.role_labels if l.startswith("^")]
+    labels = [l.lower().split() for l in entity.role_labels if l.strip() and not l.startswith("^")]
+    if not obs.context:
+        return 0.0
+    if any(t and obs.context[-len(t):] == t for t in lead):
+        return 1.0
+    if not labels:
         return 0.0
     longest = max(len(l) for l in labels)
     ctx = obs.context
@@ -78,6 +84,10 @@ def _coerce(e: Entity, v):
     if e.type == EntityType.IDENT and isinstance(v, Number):
         digits = str(int(v.value)) if v.value == v.value.to_integral_value() else str(v.value)
         return Ident(digits)
+    if e.type == EntityType.NUMBER and isinstance(v, Ident) and v.value.isdigit():
+        return Number(Decimal(v.value))
+    if e.type == EntityType.NUMBER and isinstance(v, TimeV):
+        return Number(Decimal(v.hour * 100 + v.minute))
     return v
 
 
@@ -96,7 +106,9 @@ class Aligner:
         aff = label_affinity(e, o)
         if aff > 0 and self._claimed_by_longer_label(e, o):
             aff *= 0.5
-        if o.type != e.type and aff < self.cfg.min_label_affinity:
+        # a bare number may come back as a digit run ("five five nine nine"), or with a unit/percent word attached
+        loose = e.type == EntityType.NUMBER and (o.type != EntityType.IDENT or all(v.value.isdigit() for v in o.values))
+        if o.type != e.type and not loose and aff < self.cfg.min_label_affinity:
             return None
         kn = k / max(n - 1, 1) if n > 1 else 0.0
         jn = j / max(m - 1, 1) if m > 1 else 0.0
@@ -105,6 +117,9 @@ class Aligner:
         s = self.cfg.w_label * aff + self.cfg.w_pos * pos + self.cfg.w_value * val
         if o.type == e.type:
             s += 0.2
+        if (e.type == EntityType.MONEY and e.canonical is not None and e.canonical.currency and o.type == EntityType.MONEY
+                and all(getattr(v, "currency", None) not in (None, e.canonical.currency) for v in o.values)):
+            s -= 0.5  # a different spoken currency is evidence of another field ('50 lb' heard as '50 pounds'), not of this amount
         return s, aff, pos
 
     def _claimed_by_longer_label(self, e, o) -> bool:
@@ -223,7 +238,9 @@ class Aligner:
         comparable_obs = sum(1 for x in observed if x.type == e.type)
         bijection = comparable_exp == comparable_obs and comparable_exp == len([1 for i2, j2 in pairs.items() if checkable[i2].type == e.type and observed[j2].type == e.type])
         basis = "label" if aff >= cfg.min_label_affinity else "position"
-        if basis == "position" and bijection:
+        same_type = [x for x in checkable if x.id != e.id and x.type == e.type]
+        labels_uninformative = bool(same_type) and all(x.role_labels == e.role_labels for x in same_type)
+        if (basis == "position" or labels_uninformative) and bijection:
             margin = max(margin, 1.0)
         conf = max(0.0, min(1.0, score / (cfg.w_label + cfg.w_pos + 0.2)))
         binding = Binding(e.id, j, basis, conf, margin, aff)
@@ -242,6 +259,12 @@ class Aligner:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["SWAP_SUSPECTED"] + codes, e.canonical, [val], binding, evid)
         if margin < cfg.margin_threshold:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["BINDING_AMBIGUOUS"] + codes, e.canonical, [val], binding, evid)
+        if not codes and ("colloquial_pair" in o.flags or (e.type == EntityType.NUMBER and o.type == EntityType.TIME)):
+            return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["COLLOQUIAL_PAIR_READING"], e.canonical, [val], binding,
+                                evid + ["spoken as two pairs (e.g. 'forty six thirty seven'); a listener may hear two numbers"])
+        if not codes and "digit_run" in o.flags:
+            return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["TIME_HEARD_AS_DIGIT_RUN"], e.canonical, [val], binding,
+                                evid + [f"transcript wrote '{o.raw}' after a time cue; 'seven oh four' and 'seven hundred four' transcribe alike"])
         if not codes and len(o.values) > 1:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["OBSERVED_AMBIGUOUS"], e.canonical, list(o.values), binding, evid)
         if codes:
@@ -255,12 +278,32 @@ def _tokens(s: str) -> list:
     return re.findall(r"[a-z0-9]+", s.casefold())
 
 
+OPERATOR_SYNONYMS = {"plus": {"plus", "add", "added"}, "minus": {"minus", "subtract", "subtracted", "less"},
+                     "equals": {"equals", "equal", "is", "makes", "gives"}, "times": {"times", "multiplied", "x", "into"},
+                     "divided by": {"divided", "over"}}
+_OP_SPOKEN = {"+": "plus", "=": "equals", "×": "times", "÷": "divided", "−": "minus", "-": "minus"}
+_OP_SYMBOLS_RE = re.compile(r"[+=×÷−]|(?<=\d)\s*-\s*(?=\d)|(?<=\s)-(?=\s)")
+
+
 def check_names(expected: list, transcript: str, results: dict) -> None:
     """NAME/ABBREV: pass only when every expected token appears in order in the unboosted transcript; otherwise
     UNVERIFIABLE (STT name accuracy is not trustworthy enough to call a TTS error). Mutates `results` (id -> EntityResult)."""
     toks = _tokens(transcript)
+    op_toks = _tokens(_OP_SYMBOLS_RE.sub(lambda m: " " + _OP_SPOKEN[m.group(0).strip()] + " ", transcript))
+    op_pos = 0
     for e in expected:
         if e.type not in NON_MACHINE or e.canonical is None:
+            continue
+        if e.role == "operator":
+            # operators are plain words STT transcribes reliably, so a missing one is a mismatch, checked in document order
+            syn = OPERATOR_SYNONYMS.get(e.canonical.value, {e.canonical.value})
+            hit = next((i for i in range(op_pos, len(op_toks)) if op_toks[i] in syn), None)
+            if hit is None:
+                results[e.id] = EntityResult(e.id, Status.MISMATCH, ["OPERATOR_NOT_HEARD"], e.canonical, [], None,
+                                             [f"expected '{e.canonical.value}' ({e.surface}) after the previous operator"])
+            else:
+                op_pos = hit + 1
+                results[e.id] = EntityResult(e.id, Status.VERIFIED, [], e.canonical, [], None, [f"heard '{op_toks[hit]}'"])
             continue
         want = _tokens(getattr(e.canonical, "value", ""))
         pos, ok = 0, True

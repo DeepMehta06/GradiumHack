@@ -9,8 +9,11 @@
    },
    "Address": {
     "records": 219,
-    "not_covered": 219,
-    "not_covered_label_wrong": 175
+    "covered": 219,
+    "label_wrong_verified": 61,
+    "label_wrong_flagged": 114,
+    "label_ok_verified": 42,
+    "label_ok_flagged": 2
    },
    "Biological Classification": {
     "records": 223,
@@ -19,8 +22,9 @@
    },
    "Cardinal": {
     "records": 217,
-    "not_covered": 217,
-    "not_covered_label_wrong": 122
+    "covered": 217,
+    "label_ok_verified": 95,
+    "label_wrong_flagged": 122
    },
    "Chemical Formula": {
     "records": 202,
@@ -38,15 +42,18 @@
     "covered": 147,
     "label_wrong_flagged": 73,
     "label_wrong_verified": 36,
-    "label_ok_verified": 34,
+    "label_ok_verified": 37,
     "not_covered": 55,
     "not_covered_label_wrong": 52,
-    "label_ok_flagged": 4
+    "label_ok_flagged": 1
    },
    "Decimal": {
     "records": 244,
-    "not_covered": 244,
-    "not_covered_label_wrong": 132
+    "covered": 223,
+    "label_wrong_flagged": 120,
+    "label_ok_verified": 103,
+    "not_covered": 21,
+    "not_covered_label_wrong": 12
    },
    "Fractions": {
     "records": 196,
@@ -55,8 +62,12 @@
    },
    "Geographic Coordinates": {
     "records": 237,
-    "not_covered": 237,
-    "not_covered_label_wrong": 186
+    "covered": 217,
+    "label_wrong_flagged": 148,
+    "label_ok_verified": 49,
+    "label_wrong_verified": 20,
+    "not_covered": 20,
+    "not_covered_label_wrong": 18
    },
    "Hashtag or Mention": {
     "records": 188,
@@ -85,12 +96,10 @@
    },
    "Mathematical Expression": {
     "records": 231,
-    "not_covered": 168,
-    "not_covered_label_wrong": 124,
-    "covered": 63,
-    "label_wrong_verified": 25,
-    "label_ok_verified": 29,
-    "label_wrong_flagged": 9
+    "covered": 231,
+    "label_wrong_flagged": 158,
+    "label_ok_verified": 68,
+    "label_ok_flagged": 5
    },
    "Musical Notation": {
     "records": 189,
@@ -104,8 +113,13 @@
    },
    "Phone Number": {
     "records": 202,
-    "not_covered": 202,
-    "not_covered_label_wrong": 128
+    "covered": 153,
+    "label_ok_verified": 59,
+    "label_wrong_flagged": 90,
+    "not_covered": 49,
+    "not_covered_label_wrong": 35,
+    "label_wrong_verified": 3,
+    "label_ok_flagged": 1
    },
    "Roman Numeral": {
     "records": 202,
@@ -125,15 +139,18 @@
    "Time": {
     "records": 231,
     "covered": 231,
-    "label_wrong_flagged": 84,
-    "label_ok_flagged": 49,
-    "label_ok_verified": 49,
-    "label_wrong_verified": 49
+    "label_wrong_flagged": 80,
+    "label_wrong_verified": 53,
+    "label_ok_flagged": 11,
+    "label_ok_verified": 87
    },
    "Unit": {
     "records": 216,
-    "not_covered": 216,
-    "not_covered_label_wrong": 114
+    "covered": 216,
+    "label_ok_verified": 101,
+    "label_wrong_flagged": 100,
+    "label_wrong_verified": 14,
+    "label_ok_flagged": 1
    },
    "URL or Email": {
     "records": 186,
@@ -152,6 +169,96 @@
    }
   },
   "examples": {
+   "Address": [
+    {
+     "id": "chatterbox/syn-en-address-001",
+     "text": "Deliveries should be sent to 5599 Danforth Hwy, Ste 223 during the week.",
+     "transcript": "Deliveries should be sent to 5599 Danforth Y, stay 223 during the week.",
+     "label": false,
+     "statuses": [
+      [
+       "5599",
+       "VERIFIED",
+       []
+      ],
+      [
+       "223",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-address-001",
+     "text": "Deliveries should be sent to 5599 Danforth Hwy, Ste 223 during the week.",
+     "transcript": "Deliveries should be sent to 5599 Danforth, HWI. See 223 during the week.",
+     "label": false,
+     "statuses": [
+      [
+       "5599",
+       "VERIFIED",
+       []
+      ],
+      [
+       "223",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-address-003",
+     "text": "She grew up in a small house at 6423 Kingsley Pl near the river.",
+     "transcript": "She grew up in a small house at 6423 Kingsley Peel, near the river.",
+     "label": false,
+     "statuses": [
+      [
+       "6423",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-address-003",
+     "text": "She grew up in a small house at 6423 Kingsley Pl near the river.",
+     "transcript": "She grew up in a small house at 6423 Kingsley Plain near the river.",
+     "label": false,
+     "statuses": [
+      [
+       "6423",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-address-003",
+     "text": "She grew up in a small house at 6423 Kingsley Pl near the river.",
+     "transcript": "She grew up in a small house at 6423 Kingsley Plea near the river.",
+     "label": false,
+     "statuses": [
+      [
+       "6423",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-address-004",
+     "text": "The new clinic opened at 1949 Juniper Ct last autumn.",
+     "transcript": "The new clinic opened at 1949 Juniper Cité last autumn.",
+     "label": false,
+     "statuses": [
+      [
+       "1949",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
    "Date": [
     {
      "id": "chatterbox-turbo/syn-en-date-001",
@@ -232,87 +339,344 @@
      ]
     }
    ],
-   "Mathematical Expression": [
+   "Geographic Coordinates": [
     {
-     "id": "chatterbox/syn-en-mathematical-expression-009",
-     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
-     "transcript": "The exam answer key gives 75% of 200, 150 for question 4.",
+     "id": "chatterbox-turbo/syn-en-geographic-coordinates-006",
+     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
+     "transcript": "The wreck was located at 1.1647° S, 5.071° E by the search team.",
      "label": false,
      "statuses": [
       [
-       "75%",
+       "1.1647",
        "VERIFIED",
        []
       ]
      ]
     },
     {
-     "id": "chatterbox-multilingual/syn-en-mathematical-expression-009",
-     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
-     "transcript": "The exam answer key gives 75% of 250 for question four.",
+     "id": "orpheus-3b/syn-en-geographic-coordinates-006",
+     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
+     "transcript": "The wreck was located at 1.1647 degrees S, 5.7019 degrees E by the search team.",
      "label": false,
      "statuses": [
       [
-       "75%",
+       "1.1647",
        "VERIFIED",
        []
       ]
      ]
     },
     {
-     "id": "orpheus-3b/syn-en-mathematical-expression-009",
-     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
-     "transcript": "The exam answer key gives 75% of 200, because 150 for question 4.",
+     "id": "chatterbox-turbo/syn-en-geographic-coordinates-007",
+     "text": "Set the marker to 0.2518° N, 71.3859° E before you leave the dock.",
+     "transcript": "Set the marker to 0.2518°N, 71.3859°A before you leave the dock.",
      "label": false,
      "statuses": [
       [
-       "75%",
+       "0.2518",
+       "VERIFIED",
+       []
+      ],
+      [
+       "71.3859",
        "VERIFIED",
        []
       ]
      ]
     },
     {
-     "id": "chatterbox/syn-en-mathematical-expression-011",
-     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
-     "transcript": "On the whiteboard, she wrote 75% of 400-300 and underlined it.",
+     "id": "chatterbox/syn-en-geographic-coordinates-010",
+     "text": "The station sits at 60.0153° S, 68.2869° W on the survey map.",
+     "transcript": "The station sits at 60.0153 Drees S, 68.2869 Drees W on the survey map.",
      "label": false,
      "statuses": [
       [
-       "75%",
+       "68.2869",
        "VERIFIED",
        []
       ]
      ]
     },
     {
-     "id": "chatterbox-multilingual/syn-en-mathematical-expression-011",
-     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
-     "transcript": "On the whiteboard, she wrote 75% of 400, 300 and underlined it.",
+     "id": "chatterbox-turbo/syn-en-geographic-coordinates-011",
+     "text": "The wreck was located at 13.7184° S by the search team.",
+     "transcript": "The rack was located at 13.7184 degrees S by the search team.",
      "label": false,
      "statuses": [
       [
-       "75%",
+       "13.7184",
        "VERIFIED",
        []
       ]
      ]
     },
     {
-     "id": "chatterbox-turbo/syn-en-mathematical-expression-011",
-     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
-     "transcript": "On the whiteboard, she wrote 75% of for ovary, 200 and underlined it.",
+     "id": "chatterbox/syn-en-geographic-coordinates-013",
+     "text": "The reading from the handset was 81.6861° S, 38.7449° E at dawn.",
+     "transcript": "The reading from the handset was 81.6861 Drez S 38.7449 Drez E at dawn.",
      "label": false,
      "statuses": [
       [
-       "75%",
+       "81.6861",
+       "VERIFIED",
+       []
+      ],
+      [
+       "38.7449",
        "VERIFIED",
        []
       ]
      ]
     }
    ],
+   "Mathematical Expression": [
+    {
+     "id": "qwen3-tts/syn-en-mathematical-expression-002",
+     "text": "The first line of the proof states 705 - 30 = 675.",
+     "transcript": "The first line of the proof states 705-30 equals 675.",
+     "label": true,
+     "statuses": [
+      [
+       "705",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ],
+      [
+       "-",
+       "VERIFIED",
+       []
+      ],
+      [
+       "30",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "675",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-mathematical-expression-015",
+     "text": "The worksheet asks the student to show that 192 + 172 = 364.",
+     "transcript": "The worksheet asks the student to show that 1 tuduzak 192 plus 172 equals 364.",
+     "label": true,
+     "statuses": [
+      [
+       "192",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ],
+      [
+       "+",
+       "VERIFIED",
+       []
+      ],
+      [
+       "172",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "364",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-mathematical-expression-030",
+     "text": "The worksheet asks the student to show that 395 - 6 = 389.",
+     "transcript": "The worksheet asks the student to show that 395-6 equals 389.",
+     "label": true,
+     "statuses": [
+      [
+       "395",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ],
+      [
+       "-",
+       "VERIFIED",
+       []
+      ],
+      [
+       "6",
+       "MISMATCH",
+       [
+        "MISSING_IN_TRANSCRIPT"
+       ]
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "389",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-mathematical-expression-034",
+     "text": "The exam answer key gives 20% of 820 = 164 for question four.",
+     "transcript": "The exam answer key gives 20% of 820 equals a 164 for question 4.",
+     "label": true,
+     "statuses": [
+      [
+       "20%",
+       "VERIFIED",
+       []
+      ],
+      [
+       "820",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "164",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "BINDING_AMBIGUOUS",
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-mathematical-expression-039",
+     "text": "The exam answer key gives 178 + 28 = 206 for question four.",
+     "transcript": "The exam answer key gives 178 plus 28 equal 206 for question 4.",
+     "label": true,
+     "statuses": [
+      [
+       "178",
+       "VERIFIED",
+       []
+      ],
+      [
+       "+",
+       "VERIFIED",
+       []
+      ],
+      [
+       "28",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "206",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "BINDING_AMBIGUOUS",
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    }
+   ],
+   "Phone Number": [
+    {
+     "id": "chatterbox/syn-en-phone-number-030",
+     "text": "You can reach the front desk at 415-677-0228 during the day.",
+     "transcript": "You can reach the front desk at 415-677-0228 during the day.",
+     "label": false,
+     "statuses": [
+      [
+       "415-677-0228",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-phone-number-030",
+     "text": "You can reach the front desk at 415-677-0228 during the day.",
+     "transcript": "You can reach the front desk at 415-677-0228 during the day.",
+     "label": false,
+     "statuses": [
+      [
+       "415-677-0228",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-phone-number-030",
+     "text": "You can reach the front desk at 415-677-0228 during the day.",
+     "transcript": "You can reach the front desk at 415-677-0228 during the day.",
+     "label": false,
+     "statuses": [
+      [
+       "415-677-0228",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-phone-number-040",
+     "text": "You can reach the front desk at 415-782-2548 during the day.",
+     "transcript": "You can reach the front desk at 415-0782-2548 during the day.",
+     "label": true,
+     "statuses": [
+      [
+       "415-782-2548",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
+      ]
+     ]
+    }
+   ],
    "Time": [
+    {
+     "id": "kokoro-82m/syn-en-time-001",
+     "text": "We should meet in the lobby at 7:04 tomorrow.",
+     "transcript": "We should meet in the lobby at 7, 04 tomorrow.",
+     "label": false,
+     "statuses": [
+      [
+       "7:04",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
     {
      "id": "orpheus-3b/syn-en-time-001",
      "text": "We should meet in the lobby at 7:04 tomorrow.",
@@ -321,9 +685,9 @@
      "statuses": [
       [
        "7:04",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "MISSING_IN_TRANSCRIPT"
+        "TIME_HEARD_AS_DIGIT_RUN"
        ]
       ]
      ]
@@ -344,21 +708,6 @@
      ]
     },
     {
-     "id": "kokoro-82m/syn-en-time-008",
-     "text": "The broadcast begins at 1:18 on channel four.",
-     "transcript": "The broadcast begins at 1, 18 on Channel 4.",
-     "label": true,
-     "statuses": [
-      [
-       "1:18",
-       "MISMATCH",
-       [
-        "MISSING_IN_TRANSCRIPT"
-       ]
-      ]
-     ]
-    },
-    {
      "id": "orpheus-3b/syn-en-time-008",
      "text": "The broadcast begins at 1:18 on channel four.",
      "transcript": "The broadcast begins at 118 on channel 4.",
@@ -366,9 +715,9 @@
      "statuses": [
       [
        "1:18",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "MISSING_IN_TRANSCRIPT"
+        "TIME_HEARD_AS_DIGIT_RUN"
        ]
       ]
      ]
@@ -399,6 +748,86 @@
       ]
      ]
     }
+   ],
+   "Unit": [
+    {
+     "id": "chatterbox/syn-en-unit-004",
+     "text": "The ceiling clears 4637 ft above the floor.",
+     "transcript": "The ceiling clears 4, 6, 3, 7 feet above the floor.",
+     "label": false,
+     "statuses": [
+      [
+       "4637",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-unit-005",
+     "text": "The package weighs 9642 ft on the postal scale.",
+     "transcript": "The package weighs 9,642, FD on the postal scale.",
+     "label": false,
+     "statuses": [
+      [
+       "9642",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-unit-006",
+     "text": "The trail runs 26 ml through the forest.",
+     "transcript": "The trail runs 26 mole through the forest.",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-unit-006",
+     "text": "The trail runs 26 ml through the forest.",
+     "transcript": "The trail runs 26 milliners through the forest.",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-unit-006",
+     "text": "The trail runs 26 ml through the forest.",
+     "transcript": "The trail runs 26 nL through the forest.",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-unit-010",
+     "text": "The package weighs 26 hr on the postal scale.",
+     "transcript": "The package weighs 26 her on the postal scale.",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
    ]
   }
  },
@@ -412,8 +841,11 @@
    },
    "Address": {
     "records": 223,
-    "not_covered": 223,
-    "not_covered_label_wrong": 182
+    "covered": 223,
+    "label_wrong_flagged": 152,
+    "label_wrong_verified": 30,
+    "label_ok_flagged": 21,
+    "label_ok_verified": 20
    },
    "Biological Classification": {
     "records": 224,
@@ -422,8 +854,10 @@
    },
    "Cardinal": {
     "records": 217,
-    "not_covered": 217,
-    "not_covered_label_wrong": 148
+    "covered": 217,
+    "label_ok_flagged": 5,
+    "label_wrong_flagged": 148,
+    "label_ok_verified": 64
    },
    "Chemical Formula": {
     "records": 203,
@@ -449,8 +883,12 @@
    },
    "Decimal": {
     "records": 245,
-    "not_covered": 245,
-    "not_covered_label_wrong": 134
+    "covered": 224,
+    "label_wrong_flagged": 121,
+    "label_ok_verified": 91,
+    "not_covered": 21,
+    "not_covered_label_wrong": 13,
+    "label_ok_flagged": 12
    },
    "Fractions": {
     "records": 196,
@@ -459,8 +897,13 @@
    },
    "Geographic Coordinates": {
     "records": 236,
-    "not_covered": 236,
-    "not_covered_label_wrong": 229
+    "covered": 215,
+    "label_wrong_flagged": 160,
+    "label_wrong_verified": 48,
+    "label_ok_verified": 6,
+    "label_ok_flagged": 1,
+    "not_covered": 21,
+    "not_covered_label_wrong": 21
    },
    "Hashtag or Mention": {
     "records": 187,
@@ -489,12 +932,10 @@
    },
    "Mathematical Expression": {
     "records": 231,
-    "not_covered": 168,
-    "not_covered_label_wrong": 130,
-    "covered": 63,
-    "label_wrong_verified": 25,
-    "label_ok_verified": 29,
-    "label_wrong_flagged": 9
+    "covered": 231,
+    "label_wrong_flagged": 164,
+    "label_ok_flagged": 30,
+    "label_ok_verified": 37
    },
    "Musical Notation": {
     "records": 189,
@@ -508,8 +949,12 @@
    },
    "Phone Number": {
     "records": 202,
-    "not_covered": 202,
-    "not_covered_label_wrong": 125
+    "covered": 153,
+    "label_ok_verified": 24,
+    "label_wrong_flagged": 92,
+    "label_ok_flagged": 37,
+    "not_covered": 49,
+    "not_covered_label_wrong": 33
    },
    "Roman Numeral": {
     "records": 202,
@@ -536,8 +981,11 @@
    },
    "Unit": {
     "records": 217,
-    "not_covered": 217,
-    "not_covered_label_wrong": 91
+    "covered": 217,
+    "label_ok_verified": 94,
+    "label_wrong_verified": 13,
+    "label_wrong_flagged": 78,
+    "label_ok_flagged": 32
    },
    "URL or Email": {
     "records": 188,
@@ -556,6 +1004,176 @@
    }
   },
   "examples": {
+   "Address": [
+    {
+     "id": "chatterbox/syn-en-address-003",
+     "text": "She grew up in a small house at 6423 Kingsley Pl near the river.",
+     "transcript": "she grew up in a small house at six four two three kingsley peel near the river",
+     "label": false,
+     "statuses": [
+      [
+       "6423",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-address-003",
+     "text": "She grew up in a small house at 6423 Kingsley Pl near the river.",
+     "transcript": "she grew up in a small house at six thousand four hundred twenty three kingsley peel near the river",
+     "label": false,
+     "statuses": [
+      [
+       "6423",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-address-004",
+     "text": "The new clinic opened at 1949 Juniper Ct last autumn.",
+     "transcript": "the new clinic opened at nineteen forty nine juniper ct last autumn",
+     "label": true,
+     "statuses": [
+      [
+       "1949",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-address-004",
+     "text": "The new clinic opened at 1949 Juniper Ct last autumn.",
+     "transcript": "the new clinic opened at nineteen forty nine juniper ct last autumn",
+     "label": true,
+     "statuses": [
+      [
+       "1949",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-address-004",
+     "text": "The new clinic opened at 1949 Juniper Ct last autumn.",
+     "transcript": "the new clinic opened at nineteen forty nine juniper ct last autumn",
+     "label": true,
+     "statuses": [
+      [
+       "1949",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-address-005",
+     "text": "The office has moved to 9603 Kingsley Ct, Apt 486 since the merger.",
+     "transcript": "the office has moved to nine thousand six hundred three kingsley ct apt four eighty six since the merger",
+     "label": true,
+     "statuses": [
+      [
+       "9603",
+       "VERIFIED",
+       []
+      ],
+      [
+       "486",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    }
+   ],
+   "Cardinal": [
+    {
+     "id": "chatterbox/syn-en-cardinal-001",
+     "text": "The survey collected 65,578,689 responses in total.",
+     "transcript": "the survey collected sixty five thousand five hundred seventy eight six eight nine responses in total",
+     "label": true,
+     "statuses": [
+      [
+       "65,578,689",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-cardinal-006",
+     "text": "The survey collected 6,910,369 responses in total.",
+     "transcript": "the survey collected six nine hundred and ten thousand three hundred and sixty nine responses in total",
+     "label": true,
+     "statuses": [
+      [
+       "6,910,369",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-cardinal-012",
+     "text": "The library holds 753,137,476 volumes in its archive.",
+     "transcript": "the library hosts seven hundred and fifty three one hundred and thirty seven thousand four hundred and seventy six volumes in its archive",
+     "label": true,
+     "statuses": [
+      [
+       "753,137,476",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-cardinal-022",
+     "text": "The library holds 7,815,211 volumes in its archive.",
+     "transcript": "the library holds seven thousand eight hundred fifteen two hundred eleven volumes in its archive",
+     "label": true,
+     "statuses": [
+      [
+       "7,815,211",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-cardinal-026",
+     "text": "The survey collected 367,212,999 responses in total.",
+     "transcript": "the survey collected three hundred and sixty seven two hundred and twelve thousand nine hundred and ninety nine responses in total",
+     "label": true,
+     "statuses": [
+      [
+       "367,212,999",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    }
+   ],
    "Currency": [
     {
      "id": "orpheus-3b/syn-en-currency-010",
@@ -578,9 +1196,9 @@
      "statuses": [
       [
        "$1,495",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "VALUE_MISMATCH"
+        "OBSERVED_AMBIGUOUS"
        ]
       ]
      ]
@@ -593,9 +1211,9 @@
      "statuses": [
       [
        "$1,495",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "VALUE_MISMATCH"
+        "OBSERVED_AMBIGUOUS"
        ]
       ]
      ]
@@ -608,9 +1226,9 @@
      "statuses": [
       [
        "$1,201",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "VALUE_MISMATCH"
+        "OBSERVED_AMBIGUOUS"
        ]
       ]
      ]
@@ -623,9 +1241,9 @@
      "statuses": [
       [
        "$1,159",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "VALUE_MISMATCH"
+        "OBSERVED_AMBIGUOUS"
        ]
       ]
      ]
@@ -638,9 +1256,9 @@
      "statuses": [
       [
        "$1,159",
-       "MISMATCH",
+       "NEEDS_HUMAN_REVIEW",
        [
-        "VALUE_MISMATCH"
+        "OBSERVED_AMBIGUOUS"
        ]
       ]
      ]
@@ -674,82 +1292,485 @@
      ]
     }
    ],
+   "Decimal": [
+    {
+     "id": "chatterbox/syn-en-decimal-006",
+     "text": "The average came out to 187.67 across the sample.",
+     "transcript": "the average came out to eighteen seven point six seven across the sample",
+     "label": true,
+     "statuses": [
+      [
+       "187.67",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-decimal-014",
+     "text": "The final ratio works out to 125.88254 exactly.",
+     "transcript": "the final ratio works out to one twenty five point eight eight two five four exactly",
+     "label": true,
+     "statuses": [
+      [
+       "125.88254",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-decimal-015",
+     "text": "The sensor reported a reading of 545.512 at noon.",
+     "transcript": "the sensor reported a reading of five hundred forty five point five twelve at noon",
+     "label": true,
+     "statuses": [
+      [
+       "545.512",
+       "MISMATCH",
+       [
+        "VALUE_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-decimal-017",
+     "text": "The gauge settled at 845.646909 after an hour.",
+     "transcript": "the gauge settled at eight forty five point six four six nine zero nine after an hour",
+     "label": true,
+     "statuses": [
+      [
+       "845.646909",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-decimal-017",
+     "text": "The gauge settled at 845.646909 after an hour.",
+     "transcript": "the gauge settled at eight forty five point six four six nine zero nine after an hour",
+     "label": true,
+     "statuses": [
+      [
+       "845.646909",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-decimal-021",
+     "text": "The average came out to 337.1371 across the sample.",
+     "transcript": "the average came out to three thirty seven point one three seven one across the sample",
+     "label": true,
+     "statuses": [
+      [
+       "337.1371",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    }
+   ],
+   "Geographic Coordinates": [
+    {
+     "id": "qwen3-tts/syn-en-geographic-coordinates-005",
+     "text": "The station sits at 51.3425° S, 93.8734° W on the survey map.",
+     "transcript": "the station sits at fifty one point three four two five degrees celsius ninety three point eight seven three four degrees west on the survey map",
+     "label": false,
+     "statuses": [
+      [
+       "51.3425",
+       "VERIFIED",
+       []
+      ],
+      [
+       "93.8734",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-geographic-coordinates-006",
+     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
+     "transcript": "the wreck was located at one point one six four seven degrees s five point zero seven one tine degrees e by the search team",
+     "label": false,
+     "statuses": [
+      [
+       "1.1647",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-geographic-coordinates-006",
+     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
+     "transcript": "the rack was located at one point one six four seven degrees s five point seven zero one nine degrees e by the search team",
+     "label": false,
+     "statuses": [
+      [
+       "1.1647",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-geographic-coordinates-006",
+     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
+     "transcript": "the rack was located at one point one six four seven degrees celsius five point zero seven one nine degrees e by the search team",
+     "label": false,
+     "statuses": [
+      [
+       "1.1647",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-geographic-coordinates-007",
+     "text": "Set the marker to 0.2518° N, 71.3859° E before you leave the dock.",
+     "transcript": "set the marker to zero point two five one eight degrees n seventy one point three eight five nine degrees a before you leave the dock",
+     "label": false,
+     "statuses": [
+      [
+       "0.2518",
+       "VERIFIED",
+       []
+      ],
+      [
+       "71.3859",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-geographic-coordinates-007",
+     "text": "Set the marker to 0.2518° N, 71.3859° E before you leave the dock.",
+     "transcript": "set the marker to zero point two five one eight degrees meth seventy one point three eight five nine degrees e before you leave the dock",
+     "label": false,
+     "statuses": [
+      [
+       "0.2518",
+       "VERIFIED",
+       []
+      ],
+      [
+       "71.3859",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
    "Mathematical Expression": [
     {
-     "id": "chatterbox/syn-en-mathematical-expression-009",
+     "id": "chatterbox-turbo/syn-en-mathematical-expression-001",
+     "text": "On the whiteboard she wrote 164 + 400 = 564 and underlined it.",
+     "transcript": "on the whiteboard she wrote one sixty four plus four hundred equals five six four and underlined it",
+     "label": true,
+     "statuses": [
+      [
+       "164",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ],
+      [
+       "+",
+       "VERIFIED",
+       []
+      ],
+      [
+       "400",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "564",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-mathematical-expression-009",
      "text": "The exam answer key gives 75% of 200 = 150 for question four.",
-     "transcript": "the exam answer key gives seventy five percent of two hundred one hundred fifty for question four",
-     "label": false,
+     "transcript": "the exam answer key gives seventy five percent of two hundred equals a hundred fifty for question four",
+     "label": true,
      "statuses": [
       [
        "75%",
        "VERIFIED",
        []
+      ],
+      [
+       "200",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "150",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "BINDING_AMBIGUOUS",
+        "VALUE_MISMATCH"
+       ]
       ]
      ]
     },
     {
-     "id": "chatterbox-multilingual/syn-en-mathematical-expression-009",
-     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
-     "transcript": "the exam answer key gives seventy five percent of two fifty for question four",
-     "label": false,
+     "id": "orpheus-3b/syn-en-mathematical-expression-010",
+     "text": "The worksheet asks the student to show that 219 + 99 = 318.",
+     "transcript": "the worksheet asks the student to show that two nineteen plus ninety nine equals three eighteen",
+     "label": true,
      "statuses": [
       [
-       "75%",
+       "219",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ],
+      [
+       "+",
        "VERIFIED",
        []
+      ],
+      [
+       "99",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "318",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
       ]
      ]
     },
     {
-     "id": "orpheus-3b/syn-en-mathematical-expression-009",
-     "text": "The exam answer key gives 75% of 200 = 150 for question four.",
-     "transcript": "the exam answer key gives seventy five percent of two hundred because one hundred and fifty for question four",
-     "label": false,
+     "id": "qwen3-tts/syn-en-mathematical-expression-010",
+     "text": "The worksheet asks the student to show that 219 + 99 = 318.",
+     "transcript": "the worksheet asks the student to show that two hundred nineteen plus ninety nine equals three eighteen",
+     "label": true,
      "statuses": [
       [
-       "75%",
+       "219",
        "VERIFIED",
        []
+      ],
+      [
+       "+",
+       "VERIFIED",
+       []
+      ],
+      [
+       "99",
+       "VERIFIED",
+       []
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "318",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
       ]
      ]
     },
     {
-     "id": "chatterbox/syn-en-mathematical-expression-011",
-     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
-     "transcript": "on the whiteboard she wrote seventy five percent of four hundred three hundred and underlined it",
-     "label": false,
+     "id": "chatterbox-turbo/syn-en-mathematical-expression-012",
+     "text": "The first line of the proof states 50% of 960 = 480.",
+     "transcript": "the first line of the proof states fifty percent of nine sixty equals four eighty",
+     "label": true,
      "statuses": [
       [
-       "75%",
+       "50%",
        "VERIFIED",
        []
+      ],
+      [
+       "960",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "480",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
       ]
      ]
     },
     {
-     "id": "chatterbox-multilingual/syn-en-mathematical-expression-011",
-     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
-     "transcript": "on the whiteboard she wrote seventy five percent of four hundred three hundred and underlined it",
-     "label": false,
+     "id": "orpheus-3b/syn-en-mathematical-expression-012",
+     "text": "The first line of the proof states 50% of 960 = 480.",
+     "transcript": "the first line of the proof states fifty percent of nine sixty equals four eighty",
+     "label": true,
      "statuses": [
       [
-       "75%",
+       "50%",
        "VERIFIED",
        []
+      ],
+      [
+       "960",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ],
+      [
+       "=",
+       "VERIFIED",
+       []
+      ],
+      [
+       "480",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    }
+   ],
+   "Phone Number": [
+    {
+     "id": "kokoro-82m/syn-en-phone-number-004",
+     "text": "Call (503) 804-3624 to confirm the appointment.",
+     "transcript": "call five hundred three eight hundred four three six two four to confirm the appointment",
+     "label": true,
+     "statuses": [
+      [
+       "(503) 804-3624",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
       ]
      ]
     },
     {
-     "id": "chatterbox-turbo/syn-en-mathematical-expression-011",
-     "text": "On the whiteboard she wrote 75% of 400 = 300 and underlined it.",
-     "transcript": "on the whiteboard she wrote seventy five percent of four ovary two hundred and and underlined it",
-     "label": false,
+     "id": "chatterbox-multilingual/syn-en-phone-number-007",
+     "text": "Leave a message at 702-714-3125 and someone will call back.",
+     "transcript": "leave a message at seven zero two seven zero zero one four two three one four one four five and someone will call back",
+     "label": true,
      "statuses": [
       [
-       "75%",
-       "VERIFIED",
-       []
+       "702-714-3125",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-phone-number-007",
+     "text": "Leave a message at 702-714-3125 and someone will call back.",
+     "transcript": "leave a message at seven hundred two seven fourteen three one two five and someone will call back",
+     "label": true,
+     "statuses": [
+      [
+       "702-714-3125",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-phone-number-008",
+     "text": "The support line is 503-382-9967 for urgent problems.",
+     "transcript": "the support line is five zero three three hundred eighty two ninety nine sixty seven for urgent problems",
+     "label": true,
+     "statuses": [
+      [
+       "503-382-9967",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-phone-number-008",
+     "text": "The support line is 503-382-9967 for urgent problems.",
+     "transcript": "the support line is five hundred three three eighty two nine nine six seven for urgent problems",
+     "label": true,
+     "statuses": [
+      [
+       "503-382-9967",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-phone-number-009",
+     "text": "Call (702) 291-9795 to confirm the appointment.",
+     "transcript": "call seven zero two two hundred ninety one nine seven nine five to confirm the appointment",
+     "label": true,
+     "statuses": [
+      [
+       "(702) 291-9795",
+       "MISMATCH",
+       [
+        "IDENT_MISMATCH"
+       ]
       ]
      ]
     }
@@ -838,6 +1859,90 @@
        [
         "MISSING_IN_TRANSCRIPT"
        ]
+      ]
+     ]
+    }
+   ],
+   "Unit": [
+    {
+     "id": "chatterbox-multilingual/syn-en-unit-002",
+     "text": "The recipe calls for 67 cm of cold water.",
+     "transcript": "the recipe calls for sixty seven centiliter of cold water",
+     "label": false,
+     "statuses": [
+      [
+       "67",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-unit-004",
+     "text": "The ceiling clears 4637 ft above the floor.",
+     "transcript": "the ceiling clears forty six thirty seven feet above the floor",
+     "label": true,
+     "statuses": [
+      [
+       "4637",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "kokoro-82m/syn-en-unit-005",
+     "text": "The package weighs 9642 ft on the postal scale.",
+     "transcript": "the package weighs ninety six forty two feet on the postal scale",
+     "label": true,
+     "statuses": [
+      [
+       "9642",
+       "NEEDS_HUMAN_REVIEW",
+       [
+        "COLLOQUIAL_PAIR_READING"
+       ]
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox/syn-en-unit-006",
+     "text": "The trail runs 26 ml through the forest.",
+     "transcript": "the trail runs twenty six millimetre through the forest",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-multilingual/syn-en-unit-006",
+     "text": "The trail runs 26 ml through the forest.",
+     "transcript": "the trail runs twenty six mole through the forest",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-unit-006",
+     "text": "The trail runs 26 ml through the forest.",
+     "transcript": "the trail runs twenty six maliners through the forest",
+     "label": false,
+     "statuses": [
+      [
+       "26",
+       "VERIFIED",
+       []
       ]
      ]
     }

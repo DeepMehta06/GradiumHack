@@ -1,0 +1,133 @@
+"""Regression tests for defects found on 16 Dec 2026 by the Dograh (Whisper/Nova-3 transcripts of 7 TTS models), Gradium hard-sentence
+and Hyperbots suites. Each failed before its fix. Transcripts are copied from those datasets; no Gradium call is made."""
+import dataclasses
+import unittest
+from decimal import Decimal as D
+
+from gr_core import DocumentConfig, EntityType as T
+from gr_extract import extract, plan_chunks, uncovered_tokens
+from gr_repair import RepairEngine
+from gr_spoken import parse_spoken
+from gr_verbalize import verbalize
+
+USD = DocumentConfig(default_currency="USD")
+
+
+def judge(text, transcript, cfg=USD):
+    doc = extract(text, cfg)
+    chunks = plan_chunks(doc)
+    ents = [e for c in chunks for e in c.entities]
+    res, _ = RepairEngine(None, cfg)._verify(dataclasses.replace(chunks[0], entities=ents), transcript)
+    return [(e.surface, r.status.value, r.codes) for e, r in zip(ents, res)]
+
+
+def statuses(text, transcript, cfg=USD):
+    return [s for _surf, s, _c in judge(text, transcript, cfg)]
+
+
+class TestSpokenForms(unittest.TestCase):
+    def test_colloquial_money_pair_is_never_a_silent_pass(self):
+        out = judge("The painting sold for $1,495 at the auction house.", "the painting sold for fourteen ninety five dollars at the auction house")
+        self.assertEqual(out[0][1], "NEEDS_HUMAN_REVIEW")
+        self.assertEqual(statuses("It cost $14.95 today.", "it cost fourteen ninety five dollars today"), ["NEEDS_HUMAN_REVIEW"])
+
+    def test_cents_only_amount(self):
+        m = [o for o in parse_spoken("it costs seven cents") if o.type == T.MONEY]
+        self.assertEqual(m[0].values[0].amount, D("0.07"))
+
+    def test_four_digit_time_run_after_cue(self):
+        self.assertEqual(statuses("Her flight lands at 14:30.", "her flight lands at 1430"), ["VERIFIED"])
+
+    def test_three_digit_time_run_goes_to_review_not_mismatch(self):
+        self.assertEqual(judge("Meet at 7:04 tomorrow.", "Meet at 704 tomorrow.")[0][1:], ("NEEDS_HUMAN_REVIEW", ["TIME_HEARD_AS_DIGIT_RUN"]))
+
+    def test_split_hour_minute_and_glued_meridiem(self):
+        self.assertEqual(statuses("It departs at 3:52 every weekday.", "It departs at 3, 52 every weekday."), ["VERIFIED"])
+        self.assertEqual(statuses("Land at 2 PM.", "Land at 2pm."), ["VERIFIED"])
+
+    def test_ordinal_day_with_comma(self):
+        self.assertEqual(statuses("Scheduled for 27th July 1981.", "Scheduled for 27th, July 1981."), ["VERIFIED"])
+
+    def test_year_is_not_a_time(self):
+        self.assertFalse(any(o.type == T.TIME for o in parse_spoken("by 2026 the plan")))
+
+
+class TestNumberCoverage(unittest.TestCase):
+    def test_operands_and_operators_are_checked(self):
+        self.assertEqual([e.surface for e in extract("The key gives 75% of 200 = 150.", USD).entities], ["75%", "200", "=", "150"])
+
+    def test_garbled_operand_is_caught(self):
+        out = judge("The key gives 75% of 200 = 150.", "the key gives seventy five percent of two fifty for question four")
+        self.assertIn("MISMATCH", [s for _a, s, _c in out])
+
+    def test_dropped_minus_is_caught(self):
+        out = judge("Check that 148 - 10 = 138 first.", "check that one hundred forty eight ten equals one hundred thirty eight first")
+        self.assertEqual([c for s, _st, c in out if s == "-"], [["OPERATOR_NOT_HEARD"]])
+        self.assertEqual(set(statuses("Check that 148 - 10 = 138 first.", "Check that 148 - 10 = 138 first.")), {"VERIFIED"})
+
+    def test_decimal_is_not_a_phone_number_and_a_dropped_point_is_caught(self):
+        e = extract("The sensor read 935.490912 at noon.", USD).entities
+        self.assertEqual([(x.type, x.canonical.value) for x in e], [(T.NUMBER, D("935.490912"))])
+        self.assertEqual(statuses("The sensor read 935.490912 at noon.", "The sensor read 935490912 at noon."), ["MISMATCH"])
+
+    def test_digit_by_digit_and_unit_words(self):
+        self.assertEqual(statuses("Sent to 5599 Danforth Hwy.", "sent to five five nine nine danforth highway"), ["VERIFIED"])
+        self.assertEqual(statuses("It weighs 8746 lb.", "it weighs eight thousand seven hundred forty six pounds"), ["VERIFIED"])
+        self.assertEqual(statuses("It runs 20 percent faster.", "it runs twenty percent faster"), ["VERIFIED"])
+
+    def test_negative_measurement(self):
+        self.assertEqual(statuses("It is -3.5°C now.", "it is minus three point five degrees now"), ["VERIFIED"])
+
+    def test_codes_ranges_versions_and_yearless_dates_stay_unchecked(self):
+        doc = extract("Use v2.4 on BA-2490, 40-60 units, Python 3.10, due Nov 20, zip 60066.", USD)
+        self.assertEqual([e for e in doc.entities if e.type == T.NUMBER], [])
+        self.assertTrue({"40-60", "3.10", "20", "60066"} <= {u["text"] for u in uncovered_tokens(doc)})
+
+    def test_phone_keeps_written_grouping_and_accepts_pair_readings(self):
+        e = [x for x in extract("Call (503) 804-3624 today.", USD).entities if x.role == "phone"][0]
+        self.assertEqual(verbalize(e, None, USD).text, "five zero three, eight zero four, three six two four")
+        self.assertEqual(statuses("Call (503) 804-3624 today.", "call five zero three eight zero four thirty six twenty four today"), ["VERIFIED"])
+
+    def test_digit_run_after_cue_is_not_a_time_when_more_digits_follow(self):
+        self.assertEqual(statuses("Reach the desk at (212) 719-8201 today.", "Reach the desk at 212 719 8201 today"), ["VERIFIED"])
+
+    def test_whitespace_table_cells_do_not_merge(self):
+        table = ("Description                                Qty    Unit Price        Amount\n"
+                 "Pallet wrap film 500mm                      21         10.60        222.60")
+        cfg = DocumentConfig(default_currency="AUD")
+        doc = extract(table, cfg)
+        self.assertIn(("21", "quantity"), [(x.surface, x.role) for x in doc.entities])
+        from test_bench_regressions import verify_clean
+        self.assertEqual({s for _a, s, _c in verify_clean(table, cfg)}, {"VERIFIED"})
+
+    def test_same_label_siblings_bind_by_order(self):
+        self.assertEqual(statuses("Posologie : 500 mg à 08:00 et 20:00.", "Posologie : 500 mg à eight o'clock a m et eight o'clock p m."),
+                         ["VERIFIED", "VERIFIED", "VERIFIED"])
+
+
+class TestLiveGradiumTranscripts(unittest.TestCase):
+    """Transcripts from live Gradium TTS+STT runs in the contest notebook (16 Dec 2026)."""
+    MDY = DocumentConfig(date_order="MDY", default_currency="USD")
+
+    def test_direction_spoken_first_survives_stt_full_stops(self):
+        e = extract("Nov 03: AMAZON.COM 23.49 DR.", self.MDY).entities[-1]
+        self.assertEqual(verbalize(e, None, self.MDY).text, "debit of twenty-three dollars and forty-nine cents")
+        self.assertEqual(statuses("Nov 03: AMAZON 23.49 DR. Nov 04: ZELLE 41.85 DR.",
+                                  "November 3, Amazon, debit of $23.49. November 4, Zelle, debit of $41.85.", self.MDY), ["VERIFIED", "VERIFIED"])
+
+    def test_lead_words_bind_only_when_adjacent(self):
+        text = "Driver: Mohammed Zubair, plate 8KLM731, Toyota Camry, 4.93★. PIN 7719."
+        heard = "driver Muhammad Zubair, plate 8, KLM 731, Toyota Camry 4.93, pin 7719."
+        self.assertEqual(statuses(text, heard, self.MDY), ["VERIFIED", "VERIFIED"])
+
+    def test_pounds_for_lb_does_not_steal_the_fare(self):
+        text = "Baggage 1 checked bag (50 lb) + 1 carry-on. Fare USD 436.20 incl. taxes."
+        heard = "baggage 1 checked bag 50 pounds plus one carry-on. fare $436.20 including taxes."
+        self.assertEqual(set(statuses(text, heard, self.MDY)), {"VERIFIED"})
+
+    def test_digit_run_with_meridiem_is_a_time(self):
+        self.assertEqual([o.values for o in parse_spoken("R 245 p.m.") if o.type == T.TIME][0][0].hour, 14)
+
+
+if __name__ == "__main__":
+    unittest.main()

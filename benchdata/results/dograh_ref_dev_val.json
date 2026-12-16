@@ -8,8 +8,9 @@
   },
   "Address": {
    "records": 32,
-   "not_covered": 32,
-   "not_covered_label_wrong": 0
+   "covered": 32,
+   "label_ok_flagged": 13,
+   "label_ok_verified": 19
   },
   "Biological Classification": {
    "records": 32,
@@ -18,8 +19,8 @@
   },
   "Cardinal": {
    "records": 31,
-   "not_covered": 31,
-   "not_covered_label_wrong": 0
+   "covered": 31,
+   "label_ok_verified": 31
   },
   "Chemical Formula": {
    "records": 29,
@@ -40,7 +41,9 @@
   },
   "Decimal": {
    "records": 35,
-   "not_covered": 35,
+   "covered": 32,
+   "label_ok_verified": 32,
+   "not_covered": 3,
    "not_covered_label_wrong": 0
   },
   "Fractions": {
@@ -50,7 +53,10 @@
   },
   "Geographic Coordinates": {
    "records": 34,
-   "not_covered": 34,
+   "covered": 31,
+   "label_ok_flagged": 6,
+   "label_ok_verified": 25,
+   "not_covered": 3,
    "not_covered_label_wrong": 0
   },
   "Hashtag or Mention": {
@@ -80,10 +86,8 @@
   },
   "Mathematical Expression": {
    "records": 33,
-   "not_covered": 24,
-   "not_covered_label_wrong": 0,
-   "covered": 9,
-   "label_ok_verified": 9
+   "covered": 33,
+   "label_ok_verified": 33
   },
   "Musical Notation": {
    "records": 27,
@@ -97,7 +101,9 @@
   },
   "Phone Number": {
    "records": 29,
-   "not_covered": 29,
+   "covered": 22,
+   "label_ok_verified": 22,
+   "not_covered": 7,
    "not_covered_label_wrong": 0
   },
   "Roman Numeral": {
@@ -122,8 +128,8 @@
   },
   "Unit": {
    "records": 31,
-   "not_covered": 31,
-   "not_covered_label_wrong": 0
+   "covered": 31,
+   "label_ok_verified": 31
   },
   "URL or Email": {
    "records": 27,
@@ -141,5 +147,220 @@
    "not_covered_label_wrong": 0
   }
  },
- "examples": {}
+ "examples": {
+  "Address": [
+   {
+    "id": "chatterbox/syn-en-address-001",
+    "text": "Deliveries should be sent to 5599 Danforth Hwy, Ste 223 during the week.",
+    "transcript": "Deliveries should be sent to five five nine nine Danforth Highway, Suite two hundred twenty three during the week.",
+    "label": true,
+    "statuses": [
+     [
+      "5599",
+      "VERIFIED",
+      []
+     ],
+     [
+      "223",
+      "NEEDS_HUMAN_REVIEW",
+      [
+       "BINDING_AMBIGUOUS"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-address-005",
+    "text": "The office has moved to 9603 Kingsley Ct, Apt 486 since the merger.",
+    "transcript": "The office has moved to nine six zero three Kingsley Court, Apartment four hundred eighty six since the merger.",
+    "label": true,
+    "statuses": [
+     [
+      "9603",
+      "VERIFIED",
+      []
+     ],
+     [
+      "486",
+      "NEEDS_HUMAN_REVIEW",
+      [
+       "BINDING_AMBIGUOUS"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-address-008",
+    "text": "She grew up in a small house at 4190 Danforth Pl, Ste 357 near the river.",
+    "transcript": "She grew up in a small house at four one nine zero Danforth Place, Suite three hundred fifty seven near the river.",
+    "label": true,
+    "statuses": [
+     [
+      "4190",
+      "VERIFIED",
+      []
+     ],
+     [
+      "357",
+      "NEEDS_HUMAN_REVIEW",
+      [
+       "BINDING_AMBIGUOUS"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-address-011",
+    "text": "Deliveries should be sent to 8800 Chestnut Pkwy, Ste 387 during the week.",
+    "transcript": "Deliveries should be sent to eight eight zero zero Chestnut Parkway, Suite three hundred eighty seven during the week.",
+    "label": true,
+    "statuses": [
+     [
+      "8800",
+      "VERIFIED",
+      []
+     ],
+     [
+      "387",
+      "NEEDS_HUMAN_REVIEW",
+      [
+       "BINDING_AMBIGUOUS"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-address-016",
+    "text": "Deliveries should be sent to 4642 Elm Blvd, Unit 121 during the week.",
+    "transcript": "Deliveries should be sent to four six four two Elm Boulevard, Unit one hundred twenty one during the week.",
+    "label": true,
+    "statuses": [
+     [
+      "4642",
+      "VERIFIED",
+      []
+     ],
+     [
+      "121",
+      "NEEDS_HUMAN_REVIEW",
+      [
+       "BINDING_AMBIGUOUS"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-address-020",
+    "text": "The office has moved to 5846 Ashford Blvd, Unit 55 since the merger.",
+    "transcript": "The office has moved to five eight four six Ashford Boulevard, Unit fifty five since the merger.",
+    "label": true,
+    "statuses": [
+     [
+      "5846",
+      "VERIFIED",
+      []
+     ],
+     [
+      "55",
+      "NEEDS_HUMAN_REVIEW",
+      [
+       "BINDING_AMBIGUOUS"
+      ]
+     ]
+    ]
+   }
+  ],
+  "Geographic Coordinates": [
+   {
+    "id": "chatterbox/syn-en-geographic-coordinates-001",
+    "text": "The wreck was located at 78.0278° N, 1.5091° W by the search team.",
+    "transcript": "The wreck was located at seventy eight point zero two seven eight degrees north, one point five zero nine one degrees west by the search team.",
+    "label": true,
+    "statuses": [
+     [
+      "1.5091",
+      "MISMATCH",
+      [
+       "VALUE_MISMATCH"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-geographic-coordinates-004",
+    "text": "The coordinates in the logbook are 88.7120° N, 176.5495° E precisely.",
+    "transcript": "The coordinates in the logbook are eighty eight point seven one two zero degrees north, one hundred seventy six point five four nine five degrees east precisely.",
+    "label": true,
+    "statuses": [
+     [
+      "176.5495",
+      "MISMATCH",
+      [
+       "VALUE_MISMATCH"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-geographic-coordinates-010",
+    "text": "The station sits at 60.0153° S, 68.2869° W on the survey map.",
+    "transcript": "The station sits at sixty point zero one five three degrees south, sixty eight point two eight six nine degrees west on the survey map.",
+    "label": true,
+    "statuses": [
+     [
+      "68.2869",
+      "MISMATCH",
+      [
+       "VALUE_MISMATCH"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-geographic-coordinates-015",
+    "text": "The station sits at 39.0118° N, 155.4779° W on the survey map.",
+    "transcript": "The station sits at thirty nine point zero one one eight degrees north, one hundred fifty five point four seven seven nine degrees west on the survey map.",
+    "label": true,
+    "statuses": [
+     [
+      "155.4779",
+      "MISMATCH",
+      [
+       "VALUE_MISMATCH"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-geographic-coordinates-019",
+    "text": "The coordinates in the logbook are 75.5770° S, 94.3943° E precisely.",
+    "transcript": "The coordinates in the logbook are seventy five point five seven seven zero degrees south, ninety four point three nine four three degrees east precisely.",
+    "label": true,
+    "statuses": [
+     [
+      "94.3943",
+      "MISMATCH",
+      [
+       "VALUE_MISMATCH"
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "chatterbox/syn-en-geographic-coordinates-031",
+    "text": "The wreck was located at 22.0205° S, 78.9912° W by the search team.",
+    "transcript": "The wreck was located at twenty two point zero two zero five degrees south, seventy eight point nine nine one two degrees west by the search team.",
+    "label": true,
+    "statuses": [
+     [
+      "78.9912",
+      "MISMATCH",
+      [
+       "VALUE_MISMATCH"
+      ]
+     ]
+    ]
+   }
+  ]
+ }
 }

@@ -2,46 +2,57 @@
  "per_lang_category": {
   "de|temperature": {
    "records": 21,
-   "with_entities": 3,
-   "entities": 3,
+   "with_entities": 21,
+   "entities": 24,
    "ambiguous": 3,
-   "uncovered_tokens": 21
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "en|temperature": {
    "records": 21,
-   "entities": 0,
+   "with_entities": 21,
+   "entities": 24,
    "ambiguous": 0,
-   "uncovered_tokens": 24
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 24,
+   "roundtrip_verified": 24
   },
   "es|temperature": {
    "records": 21,
-   "with_entities": 3,
-   "entities": 3,
+   "with_entities": 21,
+   "entities": 24,
    "ambiguous": 3,
-   "uncovered_tokens": 21
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "fr|temperature": {
    "records": 21,
-   "with_entities": 3,
-   "entities": 3,
+   "with_entities": 21,
+   "entities": 24,
    "ambiguous": 3,
-   "uncovered_tokens": 21
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "pt|temperature": {
    "records": 21,
-   "with_entities": 3,
-   "entities": 3,
+   "with_entities": 21,
+   "entities": 24,
    "ambiguous": 3,
-   "uncovered_tokens": 21
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "de|ranges": {
    "records": 16,
-   "entities": 5,
+   "entities": 6,
    "ambiguous": 1,
    "uncovered_tokens": 15,
-   "with_entities": 3,
-   "roundtrip_entities": 4,
-   "roundtrip_verified": 4
+   "with_entities": 4,
+   "roundtrip_entities": 5,
+   "roundtrip_verified": 5
   },
   "en|ranges": {
    "records": 16,
@@ -114,12 +125,12 @@
   },
   "de|slashed_dates": {
    "records": 19,
-   "with_entities": 17,
-   "entities": 19,
+   "with_entities": 18,
+   "entities": 21,
    "ambiguous": 4,
-   "uncovered_tokens": 4,
-   "roundtrip_entities": 15,
-   "roundtrip_verified": 15
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 17,
+   "roundtrip_verified": 17
   },
   "en|slashed_dates": {
    "records": 19,
@@ -159,12 +170,12 @@
   },
   "de|times": {
    "records": 17,
-   "with_entities": 12,
-   "entities": 15,
+   "with_entities": 14,
+   "entities": 18,
    "ambiguous": 0,
-   "uncovered_tokens": 7,
-   "roundtrip_entities": 15,
-   "roundtrip_verified": 15
+   "uncovered_tokens": 4,
+   "roundtrip_entities": 18,
+   "roundtrip_verified": 18
   },
   "en|times": {
    "records": 17,
@@ -178,65 +189,74 @@
   "es|times": {
    "records": 17,
    "with_entities": 16,
-   "entities": 20,
+   "entities": 21,
    "ambiguous": 0,
-   "uncovered_tokens": 2,
-   "roundtrip_entities": 20,
-   "roundtrip_verified": 20
+   "uncovered_tokens": 1,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "fr|times": {
    "records": 17,
    "with_entities": 12,
-   "entities": 15,
+   "entities": 16,
    "ambiguous": 0,
-   "uncovered_tokens": 11,
-   "roundtrip_entities": 15,
-   "roundtrip_verified": 15
+   "uncovered_tokens": 10,
+   "roundtrip_entities": 16,
+   "roundtrip_verified": 16
   },
   "pt|times": {
    "records": 17,
    "with_entities": 12,
-   "entities": 15,
+   "entities": 16,
    "ambiguous": 0,
-   "uncovered_tokens": 7,
-   "roundtrip_entities": 15,
-   "roundtrip_verified": 15
+   "uncovered_tokens": 6,
+   "roundtrip_entities": 16,
+   "roundtrip_verified": 16
   },
   "de|order_numbers": {
    "records": 18,
-   "entities": 0,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 35
+   "uncovered_tokens": 13,
+   "with_entities": 10,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "en|order_numbers": {
    "records": 18,
-   "entities": 4,
+   "entities": 11,
    "ambiguous": 0,
-   "uncovered_tokens": 30,
-   "with_entities": 4,
-   "roundtrip_entities": 4,
-   "roundtrip_verified": 4
+   "uncovered_tokens": 11,
+   "with_entities": 11,
+   "roundtrip_entities": 11,
+   "roundtrip_verified": 11
   },
   "es|order_numbers": {
    "records": 18,
-   "entities": 0,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 35
+   "uncovered_tokens": 13,
+   "with_entities": 10,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "fr|order_numbers": {
    "records": 18,
-   "entities": 1,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 34,
-   "with_entities": 1,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
+   "uncovered_tokens": 13,
+   "with_entities": 10,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "pt|order_numbers": {
    "records": 18,
-   "entities": 0,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 35
+   "uncovered_tokens": 13,
+   "with_entities": 10,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "de|files_urls": {
    "records": 18,
@@ -270,37 +290,48 @@
   },
   "de|versions": {
    "records": 15,
-   "entities": 2,
+   "entities": 11,
    "ambiguous": 2,
-   "uncovered_tokens": 20,
-   "with_entities": 2
+   "uncovered_tokens": 11,
+   "with_entities": 8,
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "en|versions": {
    "records": 15,
-   "entities": 0,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 22
+   "uncovered_tokens": 12,
+   "with_entities": 8,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "es|versions": {
    "records": 15,
-   "entities": 2,
+   "entities": 11,
    "ambiguous": 2,
-   "uncovered_tokens": 20,
-   "with_entities": 2
+   "uncovered_tokens": 11,
+   "with_entities": 8,
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "fr|versions": {
    "records": 15,
-   "entities": 2,
+   "entities": 11,
    "ambiguous": 2,
-   "uncovered_tokens": 20,
-   "with_entities": 2
+   "uncovered_tokens": 11,
+   "with_entities": 8,
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "pt|versions": {
    "records": 15,
-   "entities": 2,
+   "entities": 11,
    "ambiguous": 2,
-   "uncovered_tokens": 20,
-   "with_entities": 2
+   "uncovered_tokens": 11,
+   "with_entities": 8,
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "de|hash_numbers": {
    "records": 17,
@@ -322,259 +353,309 @@
   },
   "es|hash_numbers": {
    "records": 17,
-   "entities": 1,
+   "with_entities": 10,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 17,
-   "with_entities": 1,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
+   "uncovered_tokens": 8,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "fr|hash_numbers": {
    "records": 17,
-   "entities": 1,
+   "with_entities": 10,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 17,
-   "with_entities": 1,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
+   "uncovered_tokens": 8,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "pt|hash_numbers": {
    "records": 17,
-   "entities": 1,
+   "with_entities": 10,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 17,
-   "with_entities": 1,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
+   "uncovered_tokens": 8,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "de|short_replies": {
    "records": 21,
-   "with_entities": 5,
-   "entities": 5,
+   "with_entities": 9,
+   "entities": 9,
    "ambiguous": 2,
-   "uncovered_tokens": 18,
-   "roundtrip_entities": 3,
-   "roundtrip_verified": 3
+   "uncovered_tokens": 13,
+   "roundtrip_entities": 7,
+   "roundtrip_verified": 7
   },
   "en|short_replies": {
    "records": 21,
-   "with_entities": 6,
-   "entities": 6,
+   "with_entities": 9,
+   "entities": 9,
    "ambiguous": 1,
-   "uncovered_tokens": 18,
-   "roundtrip_entities": 5,
-   "roundtrip_verified": 5
+   "uncovered_tokens": 13,
+   "roundtrip_entities": 8,
+   "roundtrip_verified": 8
   },
   "es|short_replies": {
    "records": 21,
-   "with_entities": 5,
-   "entities": 5,
+   "with_entities": 11,
+   "entities": 11,
    "ambiguous": 2,
-   "uncovered_tokens": 19,
-   "roundtrip_entities": 3,
-   "roundtrip_verified": 3
+   "uncovered_tokens": 11,
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "fr|short_replies": {
    "records": 21,
-   "with_entities": 5,
-   "entities": 5,
+   "with_entities": 11,
+   "entities": 11,
    "ambiguous": 2,
-   "uncovered_tokens": 22,
-   "roundtrip_entities": 3,
-   "roundtrip_verified": 3
+   "uncovered_tokens": 12,
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "pt|short_replies": {
    "records": 21,
-   "with_entities": 5,
-   "entities": 5,
+   "with_entities": 11,
+   "entities": 11,
    "ambiguous": 3,
-   "uncovered_tokens": 18,
-   "roundtrip_entities": 2,
-   "roundtrip_verified": 2
+   "uncovered_tokens": 11,
+   "roundtrip_entities": 8,
+   "roundtrip_verified": 8
   },
   "de|phones": {
    "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 38
-  },
-  "en|phones": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 48
-  },
-  "es|phones": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 50
-  },
-  "fr|phones": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 76
-  },
-  "pt|phones": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 39
-  },
-  "de|units": {
-   "records": 23,
-   "with_entities": 11,
-   "entities": 12,
-   "ambiguous": 12,
-   "uncovered_tokens": 12
-  },
-  "en|units": {
-   "records": 23,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 24
-  },
-  "es|units": {
-   "records": 23,
-   "with_entities": 11,
-   "entities": 12,
-   "ambiguous": 12,
-   "uncovered_tokens": 12
-  },
-  "fr|units": {
-   "records": 23,
-   "with_entities": 11,
-   "entities": 12,
-   "ambiguous": 12,
-   "uncovered_tokens": 14
-  },
-  "pt|units": {
-   "records": 23,
-   "with_entities": 11,
-   "entities": 12,
-   "ambiguous": 12,
-   "uncovered_tokens": 12
-  },
-  "de|plain_dates": {
-   "records": 18,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 18
-  },
-  "en|plain_dates": {
-   "records": 18,
-   "with_entities": 2,
-   "entities": 2,
-   "ambiguous": 0,
-   "uncovered_tokens": 14,
-   "roundtrip_entities": 2,
-   "roundtrip_verified": 2
-  },
-  "es|plain_dates": {
-   "records": 18,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 18
-  },
-  "fr|plain_dates": {
-   "records": 18,
-   "with_entities": 1,
-   "entities": 1,
-   "ambiguous": 0,
-   "uncovered_tokens": 16,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
-  },
-  "pt|plain_dates": {
-   "records": 18,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 18
-  },
-  "de|quantities": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 22
-  },
-  "en|quantities": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 22
-  },
-  "es|quantities": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 22
-  },
-  "fr|quantities": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 27
-  },
-  "pt|quantities": {
-   "records": 19,
-   "entities": 0,
-   "ambiguous": 0,
-   "uncovered_tokens": 22
-  },
-  "de|mixed_fields": {
-   "records": 20,
+   "with_entities": 16,
    "entities": 17,
-   "ambiguous": 1,
-   "uncovered_tokens": 43,
-   "with_entities": 13,
-   "roundtrip_entities": 16,
-   "roundtrip_verified": 16
-  },
-  "en|mixed_fields": {
-   "records": 20,
-   "with_entities": 13,
-   "entities": 19,
-   "ambiguous": 2,
-   "uncovered_tokens": 42,
+   "ambiguous": 0,
+   "uncovered_tokens": 4,
    "roundtrip_entities": 17,
    "roundtrip_verified": 17
   },
-  "es|mixed_fields": {
-   "records": 20,
-   "entities": 16,
-   "ambiguous": 2,
-   "uncovered_tokens": 45,
-   "with_entities": 13,
-   "roundtrip_entities": 14,
-   "roundtrip_verified": 14
+  "en|phones": {
+   "records": 19,
+   "with_entities": 17,
+   "entities": 18,
+   "ambiguous": 0,
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 18,
+   "roundtrip_verified": 18
   },
-  "fr|mixed_fields": {
-   "records": 20,
-   "entities": 17,
-   "ambiguous": 1,
-   "uncovered_tokens": 49,
-   "with_entities": 13,
+  "es|phones": {
+   "records": 19,
+   "with_entities": 16,
+   "entities": 16,
+   "ambiguous": 0,
+   "uncovered_tokens": 4,
    "roundtrip_entities": 16,
+   "roundtrip_verified": 16
+  },
+  "fr|phones": {
+   "records": 19,
+   "with_entities": 14,
+   "entities": 15,
+   "ambiguous": 0,
+   "uncovered_tokens": 16,
+   "roundtrip_entities": 15,
    "roundtrip_verified": 15
   },
-  "pt|mixed_fields": {
-   "records": 20,
-   "entities": 16,
-   "ambiguous": 5,
-   "uncovered_tokens": 43,
-   "with_entities": 13,
+  "pt|phones": {
+   "records": 19,
+   "with_entities": 17,
+   "entities": 18,
+   "ambiguous": 0,
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 18,
+   "roundtrip_verified": 18
+  },
+  "de|units": {
+   "records": 23,
+   "with_entities": 19,
+   "entities": 20,
+   "ambiguous": 12,
+   "uncovered_tokens": 4,
+   "roundtrip_entities": 8,
+   "roundtrip_verified": 8
+  },
+  "en|units": {
+   "records": 23,
+   "with_entities": 23,
+   "entities": 24,
+   "ambiguous": 0,
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 24,
+   "roundtrip_verified": 24
+  },
+  "es|units": {
+   "records": 23,
+   "with_entities": 22,
+   "entities": 23,
+   "ambiguous": 12,
+   "uncovered_tokens": 1,
    "roundtrip_entities": 11,
    "roundtrip_verified": 11
   },
+  "fr|units": {
+   "records": 23,
+   "with_entities": 21,
+   "entities": 22,
+   "ambiguous": 12,
+   "uncovered_tokens": 4,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
+  },
+  "pt|units": {
+   "records": 23,
+   "with_entities": 21,
+   "entities": 22,
+   "ambiguous": 12,
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
+  },
+  "de|plain_dates": {
+   "records": 18,
+   "with_entities": 14,
+   "entities": 15,
+   "ambiguous": 0,
+   "uncovered_tokens": 3,
+   "roundtrip_entities": 15,
+   "roundtrip_verified": 15
+  },
+  "en|plain_dates": {
+   "records": 18,
+   "with_entities": 4,
+   "entities": 4,
+   "ambiguous": 0,
+   "uncovered_tokens": 12,
+   "roundtrip_entities": 4,
+   "roundtrip_verified": 4
+  },
+  "es|plain_dates": {
+   "records": 18,
+   "with_entities": 16,
+   "entities": 18,
+   "ambiguous": 0,
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 18,
+   "roundtrip_verified": 18
+  },
+  "fr|plain_dates": {
+   "records": 18,
+   "with_entities": 15,
+   "entities": 15,
+   "ambiguous": 0,
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 15,
+   "roundtrip_verified": 15
+  },
+  "pt|plain_dates": {
+   "records": 18,
+   "with_entities": 15,
+   "entities": 16,
+   "ambiguous": 0,
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 16,
+   "roundtrip_verified": 16
+  },
+  "de|quantities": {
+   "records": 19,
+   "with_entities": 14,
+   "entities": 17,
+   "ambiguous": 0,
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 17,
+   "roundtrip_verified": 17
+  },
+  "en|quantities": {
+   "records": 19,
+   "with_entities": 19,
+   "entities": 22,
+   "ambiguous": 0,
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 22,
+   "roundtrip_verified": 22
+  },
+  "es|quantities": {
+   "records": 19,
+   "with_entities": 14,
+   "entities": 17,
+   "ambiguous": 0,
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 17,
+   "roundtrip_verified": 17
+  },
+  "fr|quantities": {
+   "records": 19,
+   "with_entities": 14,
+   "entities": 17,
+   "ambiguous": 0,
+   "uncovered_tokens": 10,
+   "roundtrip_entities": 17,
+   "roundtrip_verified": 17
+  },
+  "pt|quantities": {
+   "records": 19,
+   "with_entities": 14,
+   "entities": 17,
+   "ambiguous": 0,
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 17,
+   "roundtrip_verified": 17
+  },
+  "de|mixed_fields": {
+   "records": 20,
+   "entities": 35,
+   "ambiguous": 1,
+   "uncovered_tokens": 24,
+   "with_entities": 17,
+   "roundtrip_entities": 34,
+   "roundtrip_verified": 34
+  },
+  "en|mixed_fields": {
+   "records": 20,
+   "with_entities": 19,
+   "entities": 32,
+   "ambiguous": 2,
+   "uncovered_tokens": 27,
+   "roundtrip_entities": 30,
+   "roundtrip_verified": 30
+  },
+  "es|mixed_fields": {
+   "records": 20,
+   "entities": 31,
+   "ambiguous": 2,
+   "uncovered_tokens": 28,
+   "with_entities": 17,
+   "roundtrip_entities": 29,
+   "roundtrip_verified": 29
+  },
+  "fr|mixed_fields": {
+   "records": 20,
+   "entities": 32,
+   "ambiguous": 1,
+   "uncovered_tokens": 30,
+   "with_entities": 17,
+   "roundtrip_entities": 31,
+   "roundtrip_verified": 30
+  },
+  "pt|mixed_fields": {
+   "records": 20,
+   "entities": 31,
+   "ambiguous": 5,
+   "uncovered_tokens": 27,
+   "with_entities": 17,
+   "roundtrip_entities": 26,
+   "roundtrip_verified": 26
+  },
   "de|currency": {
    "records": 16,
-   "with_entities": 13,
-   "entities": 13,
+   "with_entities": 15,
+   "entities": 15,
    "ambiguous": 10,
-   "uncovered_tokens": 3,
-   "roundtrip_entities": 3,
-   "roundtrip_verified": 3
+   "uncovered_tokens": 1,
+   "roundtrip_entities": 5,
+   "roundtrip_verified": 5
   },
   "en|currency": {
    "records": 16,
@@ -596,12 +677,12 @@
   },
   "fr|currency": {
    "records": 16,
-   "with_entities": 13,
-   "entities": 13,
+   "with_entities": 15,
+   "entities": 15,
    "ambiguous": 10,
-   "uncovered_tokens": 4,
-   "roundtrip_entities": 3,
-   "roundtrip_verified": 3
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 5,
+   "roundtrip_verified": 5
   },
   "pt|currency": {
    "records": 16,
@@ -639,12 +720,12 @@
   },
   "fr|percents": {
    "records": 21,
-   "with_entities": 15,
-   "entities": 15,
+   "with_entities": 16,
+   "entities": 16,
    "ambiguous": 5,
-   "uncovered_tokens": 4,
-   "roundtrip_entities": 10,
-   "roundtrip_verified": 10
+   "uncovered_tokens": 3,
+   "roundtrip_entities": 11,
+   "roundtrip_verified": 11
   },
   "pt|percents": {
    "records": 21,
@@ -657,128 +738,149 @@
   },
   "de|abbreviations": {
    "records": 19,
-   "with_entities": 2,
-   "entities": 2,
+   "with_entities": 11,
+   "entities": 13,
    "ambiguous": 0,
-   "uncovered_tokens": 11,
-   "roundtrip_entities": 2,
-   "roundtrip_verified": 2
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 13,
+   "roundtrip_verified": 13
   },
   "en|abbreviations": {
    "records": 19,
-   "with_entities": 3,
-   "entities": 4,
+   "with_entities": 9,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 9,
-   "roundtrip_entities": 4,
-   "roundtrip_verified": 4
+   "uncovered_tokens": 3,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "es|abbreviations": {
    "records": 19,
-   "with_entities": 3,
-   "entities": 4,
+   "with_entities": 9,
+   "entities": 11,
    "ambiguous": 0,
-   "uncovered_tokens": 9,
-   "roundtrip_entities": 4,
-   "roundtrip_verified": 4
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 11,
+   "roundtrip_verified": 11
   },
   "fr|abbreviations": {
    "records": 19,
-   "with_entities": 2,
-   "entities": 2,
+   "with_entities": 7,
+   "entities": 7,
    "ambiguous": 0,
-   "uncovered_tokens": 12,
-   "roundtrip_entities": 2,
-   "roundtrip_verified": 2
+   "uncovered_tokens": 7,
+   "roundtrip_entities": 7,
+   "roundtrip_verified": 7
   },
   "pt|abbreviations": {
    "records": 19,
-   "with_entities": 2,
-   "entities": 2,
+   "with_entities": 9,
+   "entities": 10,
    "ambiguous": 0,
-   "uncovered_tokens": 11,
-   "roundtrip_entities": 2,
-   "roundtrip_verified": 2
+   "uncovered_tokens": 3,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "de|math_symbols": {
    "records": 20,
-   "entities": 1,
+   "with_entities": 13,
+   "entities": 22,
    "ambiguous": 1,
-   "uncovered_tokens": 22,
-   "with_entities": 1
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "en|math_symbols": {
    "records": 20,
-   "entities": 1,
+   "with_entities": 13,
+   "entities": 22,
    "ambiguous": 0,
-   "uncovered_tokens": 22,
-   "with_entities": 1,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 22,
+   "roundtrip_verified": 22
   },
   "es|math_symbols": {
    "records": 20,
-   "entities": 1,
+   "with_entities": 13,
+   "entities": 22,
    "ambiguous": 1,
-   "uncovered_tokens": 22,
-   "with_entities": 1
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "fr|math_symbols": {
    "records": 20,
-   "entities": 2,
+   "with_entities": 14,
+   "entities": 23,
    "ambiguous": 1,
-   "uncovered_tokens": 22,
-   "with_entities": 2,
-   "roundtrip_entities": 1,
-   "roundtrip_verified": 1
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 22,
+   "roundtrip_verified": 22
   },
   "pt|math_symbols": {
    "records": 20,
-   "entities": 1,
+   "with_entities": 13,
+   "entities": 22,
    "ambiguous": 1,
-   "uncovered_tokens": 22,
-   "with_entities": 1
+   "uncovered_tokens": 5,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "de|ordinals": {
    "records": 22,
-   "entities": 0,
+   "with_entities": 19,
+   "entities": 22,
    "ambiguous": 0,
-   "uncovered_tokens": 22
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 22,
+   "roundtrip_verified": 22
   },
   "en|ordinals": {
    "records": 22,
-   "entities": 0,
+   "entities": 3,
    "ambiguous": 0,
-   "uncovered_tokens": 22
+   "uncovered_tokens": 19,
+   "with_entities": 3,
+   "roundtrip_entities": 3,
+   "roundtrip_verified": 3
   },
   "es|ordinals": {
    "records": 22,
-   "entities": 0,
+   "entities": 7,
    "ambiguous": 0,
-   "uncovered_tokens": 22
+   "uncovered_tokens": 15,
+   "with_entities": 6,
+   "roundtrip_entities": 7,
+   "roundtrip_verified": 7
   },
   "fr|ordinals": {
    "records": 22,
-   "entities": 0,
+   "entities": 6,
    "ambiguous": 0,
-   "uncovered_tokens": 22
+   "uncovered_tokens": 16,
+   "with_entities": 6,
+   "roundtrip_entities": 6,
+   "roundtrip_verified": 6
   },
   "pt|ordinals": {
    "records": 22,
-   "entities": 0,
+   "entities": 6,
    "ambiguous": 0,
-   "uncovered_tokens": 22
+   "uncovered_tokens": 16,
+   "with_entities": 6,
+   "roundtrip_entities": 6,
+   "roundtrip_verified": 6
   }
  },
  "examples": [
   {
-   "id": "sd_mixed_fields_c49ad547:FR",
-   "text": "Posologie : 500 mg à 08:00 et 20:00.",
-   "entity": "20:00",
+   "id": "sd_mixed_fields_a8eb5d28:FR",
+   "text": "Appelez le 01 42 68 53 00, 9 h-17 h, pour confirmer la réservation AB-4471-Z.",
+   "entity": "01 42 68 53 00",
    "kind": "roundtrip",
-   "status": "NEEDS_HUMAN_REVIEW",
+   "status": "MISMATCH",
    "codes": [
-    "BINDING_AMBIGUOUS"
+    "IDENT_MISMATCH"
    ]
   }
  ]

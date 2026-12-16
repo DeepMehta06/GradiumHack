@@ -28,7 +28,7 @@ STYLES = {
     EntityType.IDENT: ["CHAR_COMMAS", "CHAR_BREAKS", "CHAR_SPACED_DIGITS"],
     EntityType.NAME: ["AS_WRITTEN"],
     EntityType.ABBREV: ["EXPAND"],
-    EntityType.NUMBER: ["WORDS"],
+    EntityType.NUMBER: ["WORDS", "DIGITS"],
 }
 
 
@@ -73,10 +73,12 @@ def _money_words(m: Money, indian: bool, style: str) -> str:
             else:
                 parts.append(names[2] if minor == 1 else names[3])
     out = " ".join(parts)
-    if m.direction == Direction.DEBIT:
-        out += ", debit"
-    elif m.direction == Direction.CREDIT:
-        out += ", credit"
+    word = {Direction.DEBIT: "debit", Direction.CREDIT: "credit"}.get(m.direction)
+    if word and style == "DIGITS_WORD":
+        out += ", " + word
+    elif word:
+        # 'debit of ...': STT inserted full stops between an amount and a trailing 'Debit', making it read as the next line's label
+        out = word + " of " + out
     return out
 
 
@@ -155,6 +157,20 @@ def _percent_text(p: Percent, style: str) -> str:
     return txt + " percent"
 
 
+def _number_text(n: Number, indian: bool, style: str) -> str:
+    sign = "minus " if n.value < 0 else ""
+    ip, _, fp = str(abs(n.value)).partition(".")
+    if style == "DIGITS":
+        whole = _indian_digits(int(ip)) if indian else f"{int(ip):,}"
+        return sign + whole + ("." + fp if fp else "")
+    if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS":
+        return sign + year_words(int(ip))  # '2023' in prose is a year: 'twenty twenty-three', which the parser reads back exactly
+    txt = int_words_indian(int(ip)) if indian else int_words_intl(int(ip))
+    if fp:
+        txt += " " + decimal_fraction_words(fp)
+    return sign + txt
+
+
 def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[DocumentConfig] = None, aliases: Optional[dict] = None) -> Verbalization:
     cfg = cfg or DocumentConfig()
     style = style or STYLES[entity.type][0]
@@ -167,6 +183,11 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
         text = _date_text(c, style)
     elif entity.type == EntityType.TIME:
         text = _time_text(c, style)
+    elif entity.type == EntityType.IDENT and entity.role == "phone" and style != "CHAR_SPACED_DIGITS":
+        sep = ", " if style != "CHAR_BREAKS" else ' <break time="0.3s" /> '
+        text = sep.join(digits_words(g) for g in re.findall(r"\d+", entity.surface))  # keep the written grouping: 415, 555, 0132
+        if entity.surface.lstrip().startswith("+"):
+            text = "plus " + text
     elif entity.type == EntityType.IDENT:
         text = _ident_text(c, style)
     elif entity.type == EntityType.NAME:
@@ -174,7 +195,7 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
     elif entity.type == EntityType.ABBREV:
         text = c.value
     elif entity.type == EntityType.NUMBER:
-        text = int_words_intl(int(c.value))
+        text = _number_text(c, _indian(entity, cfg), style)
     else:
         raise ValueError(entity.type)
     ok, val = self_check(entity, text)
@@ -207,4 +228,5 @@ def render_chunk(chunk: Chunk, verbs: dict, doc_text: str) -> str:
     lines = [ln if re.search(r"[.!?]$", ln) else ln + "." for ln in lines]
     out = " ".join(lines)
     out = re.sub(r"\s*\|\s*", ", ", out)
+    out = re.sub(r"(?<=\S) {2,}(?=\S)", ", ", out)
     return out

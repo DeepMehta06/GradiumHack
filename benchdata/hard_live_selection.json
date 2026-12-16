@@ -1,0 +1,392 @@
+[
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_abbreviations_59329952:EN",
+"category": "abbreviations",
+"text": "The ref. no. is 4471."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_abbreviations_b3e5a5ff:EN",
+"category": "abbreviations",
+"text": "Our address is 8 Church Ln."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_abbreviations_e16a08e9:EN",
+"category": "abbreviations",
+"text": "It takes approx. 20 minutes."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_acb4e8ac:EN",
+"category": "currency",
+"text": "The fine is between $250 and $500."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_ee0963ba:EN",
+"category": "currency",
+"text": "Delivery is $4.99, or free over $35."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_2737126b:EN",
+"category": "currency",
+"text": "The bonus is £1,000."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_hash_numbers_0d53e21a:EN",
+"category": "hash_numbers",
+"text": "Ticket #4471 is now closed."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_b2f2ac99:EN",
+"category": "math_symbols",
+"text": "7 − 3 = 4, as expected."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_7621838f:EN",
+"category": "math_symbols",
+"text": "Divide 48 ÷ 6 to get 8."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_37f86734:EN",
+"category": "math_symbols",
+"text": "The limit is 10 ± 1 seconds."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_5d9bef85:EN",
+"category": "mixed_fields",
+"text": "Your 6.1-inch model costs £799, or £33.29 a month."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_c39344b4:EN",
+"category": "mixed_fields",
+"text": "The parcel weighs 2.4 kg and costs €12.50 to send."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_ca3c6df5:EN",
+"category": "mixed_fields",
+"text": "The pack has 24 bottles of 250 ml."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_0aaecf05:EN",
+"category": "order_numbers",
+"text": "The transaction ID is 7718 2093 4451."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_8c217011:EN",
+"category": "order_numbers",
+"text": "Your receipt number is 000 418 227."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_8f8213f3:EN",
+"category": "order_numbers",
+"text": "Please quote reference 65-882-1904."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_ordinals_538759b1:EN",
+"category": "ordinals",
+"text": "Pope John Paul II visited in 1982."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_fa10c25f:EN",
+"category": "percents",
+"text": "The fee is 2.9% plus 30¢."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_82acdb45:EN",
+"category": "percents",
+"text": "Interest is 0.5% a year."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_d012e434:EN",
+"category": "percents",
+"text": "The tax rate is 20%."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_8b0befae:EN",
+"category": "phones",
+"text": "Press 2, then enter 1234."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_0ba83b19:EN",
+"category": "phones",
+"text": "The PIN is 4471."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_8afa889e:EN",
+"category": "phones",
+"text": "Call us on 020 7946 0018."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_plain_dates_7cb3ba5e:EN",
+"category": "plain_dates",
+"text": "The vote was held on 4 July 2024."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_plain_dates_f5d4423e:EN",
+"category": "plain_dates",
+"text": "He joined us on 15 October 2021."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_366ca709:EN",
+"category": "quantities",
+"text": "We received 48 applications."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_39f47a42:EN",
+"category": "quantities",
+"text": "We need 100 chairs for the event."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_67f5a357:EN",
+"category": "quantities",
+"text": "The garden has 9 apple trees."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_short_replies_38ed85dc:EN",
+"category": "short_replies",
+"text": "Reference: AB-22."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_short_replies_b20cd956:EN",
+"category": "short_replies",
+"text": "Deadline: 17:00."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_short_replies_ba4cc34c:EN",
+"category": "short_replies",
+"text": "Balance: -€12.50."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_slashed_dates_3d9641ca:EN",
+"category": "slashed_dates",
+"text": "Backup completed on 10/10/2026."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_slashed_dates_53e187be:EN",
+"category": "slashed_dates",
+"text": "The return window closes on 28/02/2026."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_ce53c0ae:EN",
+"category": "temperature",
+"text": "Store the vaccine between 2°C and 8°C."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_458c6832:EN",
+"category": "temperature",
+"text": "A fever above 38.5°C needs a doctor."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_56f4dd86:EN",
+"category": "temperature",
+"text": "Expect highs around 35°C this weekend."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_5d1c8285:EN",
+"category": "times",
+"text": "Support is available 8am to 8pm."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_4318692c:EN",
+"category": "times",
+"text": "The store opens at 9 a.m. sharp."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_64693af0:EN",
+"category": "times",
+"text": "Check-in is after 3 p.m."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_units_2f6bda12:EN",
+"category": "units",
+"text": "The ceiling is 2.6 m high."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_units_a45e23c1:EN",
+"category": "units",
+"text": "The bottle holds 1.5 L."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_aaa48111:EN",
+"category": "versions",
+"text": "Model S Plaid goes 0 to 100 in 2.1 seconds."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_021b8b15:EN",
+"category": "versions",
+"text": "The library moved from 0.9 to 1.0."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_f34e34dd:EN",
+"category": "versions",
+"text": "Switch to Node 20.11 for this build."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-002",
+"category": "Address",
+"text": "The property at 485 Danforth Sq, Apt 147 has been empty for months."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-007",
+"category": "Address",
+"text": "The property at 4215 Pine Ct, Unit 203 has been empty for months."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-008",
+"category": "Cardinal",
+"text": "Roughly 2,481 visitors came through the gates."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-011",
+"category": "Cardinal",
+"text": "The survey collected 3,336 responses in total."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-003",
+"category": "Currency",
+"text": "The painting sold for $565 at the auction house."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-004",
+"category": "Currency",
+"text": "She paid $2,692 for the second hand bicycle."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-002",
+"category": "Date",
+"text": "They signed the agreement on 01/26/1952 in Boston."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-006",
+"category": "Date",
+"text": "Her birthday falls on 2005-07-25 this year."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-004",
+"category": "Decimal",
+"text": "The final ratio works out to 688.24082 exactly."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-007",
+"category": "Decimal",
+"text": "The gauge settled at 461.443 after an hour."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-003",
+"category": "Geographic Coordinates",
+"text": "The reading from the handset was 77.1169° S, 48.4733° E at dawn."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-029",
+"category": "Geographic Coordinates",
+"text": "The coordinates in the logbook are 12.2875° S, 117.6713° E precisely."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-legal-reference-040",
+"category": "Legal Reference",
+"text": "The claim was filed under Title 8.11 in federal court."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-004",
+"category": "Mathematical Expression",
+"text": "The exam answer key gives 35 + 273 = 308 for question four."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-020",
+"category": "Mathematical Expression",
+"text": "The worksheet asks the student to show that 303 + 19 = 322."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-001",
+"category": "Phone Number",
+"text": "Her office number is (800) 337-1457 if you need to call."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-002",
+"category": "Phone Number",
+"text": "Leave a message at (702) 420-9477 and someone will call back."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-003",
+"category": "Time",
+"text": "The broadcast begins at 5 AM on channel four."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-004",
+"category": "Time",
+"text": "Her flight is expected to land at 22:42."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-001",
+"category": "Unit",
+"text": "The trail runs 9157 mm through the forest."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-009",
+"category": "Unit",
+"text": "The ceiling clears 64 hr above the floor."
+}
+]

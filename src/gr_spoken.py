@@ -20,6 +20,10 @@ CURRENCY_SYMS = {"₹": "INR", "$": "USD", "€": "EUR", "£": "GBP"}
 CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD"}
 _DOLLAR_WORDS = {"dollar", "dollars"}
 MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
+MINOR_ONLY = {"cents": None, "cent": None, "paise": "INR", "paisa": "INR", "pence": "GBP", "penny": "GBP"}
+UNIT_ABBR = frozenset({"hr", "hrs", "lb", "lbs", "ml", "kg", "km", "ft", "mg", "oz", "gb", "mb", "tb", "kb", "cm", "mm", "kw", "kwh", "hz",
+                       "ghz", "mhz", "mph", "kph", "yd", "mi", "sec", "min", "mins", "pcs", "qty"})
+_SYM_WORDS = {"+": "plus", "=": "equals", "×": "times", "÷": "divided"}
 NEG_WORDS = {"minus", "negative"}
 DIR_WORDS = {"debit": Direction.DEBIT, "dr": Direction.DEBIT, "credit": Direction.CREDIT, "cr": Direction.CREDIT}
 MONTH_WORDS = {m: i + 1 for i, m in enumerate(MONTHS)}
@@ -28,6 +32,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
+|(?P<phone>(?:\+\d{1,3}[ .-]?)?\(\d{2,5}\)[ .-]?\d{2,8}(?:[ .-]\d{2,8}){0,3}(?![\w-]))
 |(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
@@ -35,7 +40,7 @@ TOKEN_RE = re.compile(r"""
 |(?P<time>\d{1,2}:\d{2})
 |(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!,?\d)|\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?(?!,?\d)|\d+(?:\.\d+)?)
 |(?P<word>[A-Za-z]+(?:'[A-Za-z]+)?)
-|(?P<sym>[₹$€£%@])
+|(?P<sym>[₹$€£%@=+×÷])
 |(?P<punct>[,.;:()\-/!?])
 """, re.X)
 
@@ -51,6 +56,7 @@ class Tok:
 
 def normalize(text: str) -> str:
     t = text.replace("’", "'")
+    t = re.sub(r"(?<=\b\d)(?=[apAP]\.?[mM]\b)|(?<=\b\d\d)(?=[apAP]\.?[mM]\b)", " ", t)
     t = re.sub(r"\b([apAP])\.\s?[mM]\b\.?", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"(?<=[A-Za-z])-(?=[a-z])", " ", t)
     t = re.sub(r"\b([apAP]) ?[mM]\b", lambda m: m.group(1).lower() + "m", t)
@@ -232,6 +238,8 @@ class _Parser:
             k = self.t[q]
             if k.kind == "word":
                 ctx.append(k.low)
+            elif k.kind == "sym" and k.text in _SYM_WORDS:
+                ctx.append(_SYM_WORDS[k.text])  # '35 + 273 = 308' carries the same binding cues as 'plus' / 'equals'
             elif k.kind == "punct" and k.text in ".;":
                 prev = self.t[q - 1] if q >= 1 else None
                 if k.text == "." and prev is not None and prev.kind == "word" and len(prev.text) <= 3 and ctx == []:
@@ -255,6 +263,8 @@ class _Parser:
                 day = None
                 p = i - 1
                 if self.free(p) and self.tk(p) is not None and self.t[p].low == "of":
+                    p -= 1
+                elif self.free(p) and self.tk(p) is not None and self.t[p].text == "," and self.tk(p - 1) is not None and self.t[p - 1].kind == "ord":
                     p -= 1
                 if self.free(p) and self.t[p].kind in ("ord", "num") and self._day_ok(self.t[p]):
                     day = self._day_val(self.t[p])
@@ -396,6 +406,8 @@ class _Parser:
         nxt = self.tk(end)
         if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm", "o'clock", "oclock"):
             return False
+        if nxt is not None and (nxt.kind == "num" or (nxt.kind == "word" and (nxt.low in WORD_NUMS or nxt.low in ("oh", "point")))):
+            return False
         if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low == "percent"):
             return False
         if nxt is not None and nxt.kind == "sym":
@@ -428,6 +440,10 @@ class _Parser:
                 self._emit_time(int(k.text), 0, self.t[i + 2].low, i, i + 3)
             elif k.kind == "num" and re.fullmatch(r"\d{1,2}", k.text) and self.is_word(i + 1, {"am", "pm"}) and 1 <= int(k.text) <= 12:
                 self._emit_time(int(k.text), 0, self.t[i + 1].low, i, i + 2)
+            elif k.kind == "num" and re.fullmatch(r"\d{3,4}", k.text):
+                self._digit_run_time(i, k)
+            elif k.kind == "num" and re.fullmatch(r"\d{1,2}", k.text) and self._split_digit_time(i, k):
+                continue
             elif k.kind == "word" and k.low in WORD_NUMS and k.low not in ("oh", "o"):
                 r = self.read_number(i, allow_point=False)
                 if r is None:
@@ -445,6 +461,61 @@ class _Parser:
                     r2 = self.read_number(j, allow_point=False)
                     if r2 is not None and 0 < r2[0] < 60 and self.is_word(r2[2], {"am", "pm"}):
                         self._emit_time(int(h), int(r2[0]), self.t[r2[2]].low, i, r2[2] + 1)
+
+    def _digit_run_time(self, i, k):
+        """STT writes spoken clock times without a separator ("at 1430", "1800 hours", "at 704"). Only read as a time after a
+        time cue or before "hours"; a 3-digit run is flagged because "seven hundred four" is transcribed the same way."""
+        prev = self.tk(i - 1)
+        nxt = self.tk(i + 1)
+        if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm") and self.free(i + 1):
+            h, m = int(k.text[:-2]), int(k.text[-2:])
+            if 1 <= h <= 12 and m <= 59:  # 'R 245 p.m.': a digit run with a meridiem is a clock time
+                self._emit_time(h, m, nxt.low, i, i + 2)
+            return
+        hours_after = nxt is not None and nxt.kind == "word" and nxt.low in ("hours", "hrs")
+        cue_before = prev is not None and prev.kind == "word" and prev.low in self.TIME_CUES
+        if not (hours_after or cue_before):
+            return
+        if nxt is not None and (nxt.kind == "num" or (nxt.kind == "punct" and nxt.text == "-" and self.tk(i + 2) is not None and self.t[i + 2].kind == "num")):
+            return
+        if nxt is not None and not hours_after and (nxt.kind == "sym" or (nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS
+                                                    or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low in ("percent", "am", "pm")))):
+            return
+        h, m = int(k.text[:-2]), int(k.text[-2:])
+        if h > 23 or m > 59 or (len(k.text) == 4 and not hours_after and k.text[:2] in ("19", "20")):
+            return
+        end = i + 2 if hours_after else i + 1
+        self._emit_time(h, m, None, i, end)
+        self.out[-1].flags.add("digit_run" if len(k.text) == 3 else "digit_run4")
+        self.out[-1].raw = k.text
+
+    def _split_digit_time(self, i, k):
+        """'at 3, 52' / 'at 4 52': STT split an hour and a two-digit minute after a time cue (the digit form of 'three fifty two')."""
+        prev = self.tk(i - 1)
+        if prev is None or prev.kind != "word" or prev.low not in self.TIME_CUES:
+            return False
+        j = i + 1
+        if self.tk(j) is not None and self.t[j].text == "," and self.free(j):
+            j += 1
+        mk = self.tk(j)
+        if mk is None or mk.kind != "num" or not re.fullmatch(r"\d\d", mk.text) or not self.free(j):
+            return False
+        h, m = int(k.text), int(mk.text)
+        if h > 23 or m > 59:
+            return False
+        nxt = self.tk(j + 1)
+        if len(mk.text) == 2 and nxt is not None and nxt.kind == "punct" and nxt.text == "-":
+            return False
+        if nxt is not None and (nxt.kind in ("num", "sym") or (nxt.kind == "punct" and nxt.text in ",.:" and self.tk(j + 2) is not None
+                                                             and self.t[j + 2].kind == "num" and self.t[j + 2].start == nxt.start + 1)):
+            return False
+        if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ
+                                                       or nxt.low in MINOR_WORDS or nxt.low == "percent"):
+            return False
+        mer = nxt.low if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm") else None
+        self._emit_time(h, m, mer, i, j + (2 if mer else 1))
+        self.out[-1].flags.add("split_digits")
+        return True
 
     def _emit_time(self, h, m, mer, a, b):
         if m > 59 or h > 23:
@@ -469,12 +540,22 @@ class _Parser:
             last_end_ok = i
             while j < self.n and self.free(j):
                 k = self.t[j]
-                if self._ident_ok(j) or (parts and k.kind == "word" and k.text.isupper() and 2 <= len(k.text) <= 4 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm")):
+                if len(parts) >= 3 and all(p.isdigit() for p in parts) and all(len(p) == 1 for p in parts[:3]) and k.kind == "word" and 10 <= WORD_NUMS.get(k.low, 0) <= 99:
+                    # phone-style pairs after spelled digits: "eight oh four, thirty six twenty four"
+                    r = self.read_number(j, allow_point=False)
+                    if r is not None and r[3] == {"word_numeral"} and 10 <= r[0] <= 99:
+                        parts.append(str(int(r[0])))
+                        j = last_end_ok = r[2]
+                        continue
+                if self._ident_ok(j) or (parts and k.kind == "word" and k.text.isupper() and 2 <= len(k.text) <= 4 and k.low not in UNIT_ABBR
+                                         and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm")):
                     parts.append(self._ident_text(k))
                     j += 1
                     last_end_ok = j
                     continue
-                if k.kind == "punct" and k.text in ",-/" and j + 1 < self.n and self.free(j + 1) and self._ident_ok(j + 1):
+                if k.kind == "punct" and k.text in ",-/()" and j + 1 < self.n and self.free(j + 1) and self._ident_ok(j + 1) \
+                        and not (k.text == "," and self._written_vs_spelled(j - 1, j + 1)) \
+                        and not (k.text == "-" and not (self.t[j - 1].start + len(self.t[j - 1].text) == k.start == self.t[j + 1].start - 1)):
                     j += 1
                     continue
                 break
@@ -497,12 +578,16 @@ class _Parser:
 
     def _ident_ok(self, i):
         k = self.t[i]
-        if k.kind in ("alnum", "mix"):
+        if k.kind in ("alnum", "mix", "phone"):
             return True
         if k.kind == "num":
             return "," not in k.text and "." not in k.text
         if k.kind == "word":
             if k.low in DIGIT_WORDS and k.low != "oh":
+                prv = self.tk(i - 1)
+                if prv is not None and prv.kind == "word" and (prv.low in SCALES or prv.low == "and" or (
+                        prv.low in WORD_NUMS and WORD_NUMS[prv.low] >= 20 and WORD_NUMS[prv.low] % 10 == 0)):
+                    return False
                 nxt = self.tk(i + 1)
                 if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ
                                                                or nxt.low in MINOR_WORDS or nxt.low == "percent"):
@@ -515,6 +600,13 @@ class _Parser:
                 return nxt is not None and nxt.kind in ("num", "mix", "alnum") and "," not in nxt.text
         return False
 
+    def _written_vs_spelled(self, p, q):
+        """'500mm, seven' or '18x12x10, three': a written code and a spelled digit word are two values, not one identifier."""
+        a, b = self.tk(p), self.tk(q)
+        if a is None or b is None:
+            return False
+        return (a.kind in ("mix", "alnum") and b.kind == "word") or (a.kind == "word" and b.kind in ("mix", "alnum"))
+
     def _after_point(self, i):
         q = i - 1
         while q >= 0 and self.t[q].kind == "word" and self.t[q].low in DIGIT_WORDS:
@@ -524,7 +616,7 @@ class _Parser:
     def _ident_text(self, k):
         if k.kind == "word" and k.low in DIGIT_WORDS:
             return str(DIGIT_WORDS[k.low])
-        return k.text.replace("-", "").replace("/", "")
+        return re.sub(r"[^A-Za-z0-9]", "", k.text)
 
     def numbers(self):
         i = 0
@@ -561,6 +653,42 @@ class _Parser:
                 continue
             value, places, e, nf = r
             alts = self._alts
+            pair = None
+            if cur_code is None and nf == {"word_numeral"} and 1 <= value <= 99 and not alts:
+                pr = self._pair_tail(e)
+                if pr is not None:
+                    pair = (value, pr[0])
+                    value, e = value * 100 + pr[0], pr[1]
+                    nf = nf | {"pair_reading"}
+            if cur_code is None and pair is None and nf == {"word_numeral"} and not alts:
+                special = False
+                if 0 <= value <= 9 and self.is_word(e, DIGIT_WORDS) and self.free(e):
+                    q, digs = e, str(int(value))
+                    while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS) and not (self.is_word(q + 1, SCALES)):
+                        digs += str(DIGIT_WORDS[self.t[q].low])
+                        q += 1
+                    if q >= e + 2:
+                        value, e, special = Decimal(digs), q, True
+                        nf = nf | {"digit_sequence"}
+                if not special and 1 <= value <= 99:
+                    yr = self._year_tail(e)
+                    if yr is not None:
+                        # 'nineteen ninety eight' is a year reading; 'forty six thirty seven' or 'four eighty six' is a colloquial pair,
+                        # which is never a silent pass (the aligner sends a match to human review)
+                        nf = nf | {"year_reading" if value in (19, 20) else "colloquial_pair"}
+                        value, e, special = value * 100 + yr[0], yr[1], True
+                if special and self.is_word(e, {"point"}) and self.free(e) and self.is_word(e + 1, DIGIT_WORDS):
+                    q, frac = e + 1, ""
+                    while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS):
+                        frac += str(DIGIT_WORDS[self.t[q].low])
+                        q += 1
+                    value, places, e = value + Decimal("0." + frac), len(frac), q
+            if cur_code is None and nf <= {"word_numeral", "digit_token"} and places == 0 and 0 < value < 100 and not alts \
+                    and self.is_word(e, set(MINOR_ONLY)) and self.free(e):
+                self.emit(EntityType.MONEY, [Money(value / Decimal(100), MINOR_ONLY[self.t[e].low], False, Direction.NONE, 2)], a, e + 1,
+                          flags | nf | {"minor_only"})
+                i = e + 1
+                continue
             flags |= nf
             if self.is_word(e, {"percent"}) and self.free(e) or (self.tk(e) is not None and self.t[e].kind == "sym" and self.t[e].text == "%" and self.free(e)):
                 self.emit(EntityType.PERCENT, [Percent(value, places)], a, e + 1, flags | {"percent"})
@@ -595,7 +723,9 @@ class _Parser:
                     flags.add("minor_unit")
             neg = False
             q = a - 1
-            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
+            binary = q >= 1 and ((self.t[q].kind == "word" and self.t[q].low == "minus") or (self.t[q].kind == "punct" and self.t[q].text == "-")) and (
+                self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS or self.t[q - 1].low in SCALES)
+            if q >= 0 and self.free(q) and not binary and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
                 neg = True
                 a = q
                 flags.add("sign_word")
@@ -611,12 +741,45 @@ class _Parser:
                 direction = DIR_WORDS[self.t[a - 2].low]
                 a = a - 2
                 flags.add("direction_word")
+            if pair is not None and "minor_unit" not in flags:
+                # "fourteen ninety five dollars" is heard as 1495 or as 14.95: both readings are kept, so it is never a silent pass
+                alts = [value, pair[0] + pair[1] / Decimal(100)]
             vals = alts if alts else [value]
             if cur_code:
                 self.emit(EntityType.MONEY, [Money(v, cur_code, neg, direction, places) for v in vals], a, e, flags)
             else:
                 self.emit(EntityType.NUMBER, [Number(-v if neg else v, places) for v in vals], a, e, flags)
             i = e
+
+    def _year_tail(self, e):
+        """'nineteen ninety eight' = 1998, 'twenty twenty five' = 2025, 'nineteen oh five' = 1905 (no currency word follows)."""
+        if self.is_word(e, {"oh", "o", "zero"}) and self.free(e):
+            d = self._small(e + 1, 1, 9)
+            return (Decimal(d), e + 2) if d is not None and not self.is_word(e + 2, WORD_NUMS) else None
+        r2 = self.read_number(e, allow_point=False)
+        if r2 is None or r2[3] != {"word_numeral"} or not 10 <= r2[0] <= 99:
+            return None
+        return r2[0], r2[2]
+
+    def _pair_tail(self, e):
+        """Colloquial pair reading before a currency word: 'fourteen ninety five dollars' (1495 or 14.95), 'twelve oh one dollars'."""
+        if self.is_word(e, {"oh", "o"}) and self.free(e):
+            d = self._small(e + 1, 1, 9)
+            end = e + 2
+            if d is None or (self.is_word(end, WORD_NUMS) and self.free(end)):
+                return None
+            v2 = d
+        else:
+            r2 = self.read_number(e, allow_point=False)
+            if r2 is None or r2[3] != {"word_numeral"} or not 10 <= r2[0] <= 99:
+                return None
+            v2, end = r2[0], r2[2]
+        nxt = self.tk(end)
+        if nxt is None or not self.free(end) or nxt.kind != "word":
+            return None
+        if nxt.low in CURRENCY_WORDS or (nxt.low in CURRENCY_ADJ and self.is_word(end + 1, _DOLLAR_WORDS)):
+            return Decimal(v2), end
+        return None
 
     def _minor(self, e):
         k = self.tk(e)

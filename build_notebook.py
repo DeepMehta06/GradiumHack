@@ -187,9 +187,116 @@ Speaks each input exactly as written with default Gradium settings, transcribes 
 ]
 
 
+HARD_MD = """## 9. Live: hardest held-out sentences from Hugging Face (costs credits)
+Sixty-five English sentences from the **held-out** splits of two public datasets, never used while building or tuning this verifier:
+[gradium/tts-hard-sentences-202610](https://huggingface.co/datasets/gradium/tts-hard-sentences-202610) (CC-BY-4.0, 3 per category) and the
+written texts of [DograhAI-hq/tts-verbalization-audio](https://huggingface.co/datasets/DograhAI-hq/tts-verbalization-audio) (CC-BY-4.0, 2 per covered category).
+The selection rule was fixed before any live call: per category, the sentences with the most checkable values, ties broken by id.
+Each sentence is read twice with live Gradium TTS and transcribed with live Gradium STT: **A** = the raw text as written, **D** = this verifier's
+verbalization with targeted repair. Expected values come from this project's own extractor (the datasets have no gold), so a pass means
+"the verifier heard the written value", estimated from the STT transcript, not a human listening check. The run is resumable: each run cell stops before the notebook's 5-minute limit and the next one continues; the last cell prints the table."""
+
+HARD_CODE = '''import json as _json, os as _os
+HARD_SET = [
+@ROWS@
+]
+HARD_CAP = 15000          # credits this section may spend
+HARD_LOG = "runs/hard_live.jsonl"
+HCFG = DocumentConfig(default_currency="USD")
+
+
+def run_hard(client, cap=HARD_CAP, time_limit=230):
+    """Resumable: finished sentences are kept in HARD_LOG. Each call stops before the notebook's 5-minute cell limit."""
+    import time as _time
+    t0 = _time.time()
+    done = {}
+    if _os.path.exists(HARD_LOG):
+        for line in open(HARD_LOG, encoding="utf-8"):
+            r = _json.loads(line); done[r["id"]] = r
+    before = sum(a["credits"] for r in done.values() for a in r["arms"].values())
+    start = client.ledger.spent()
+    for src, rid, cat, text in HARD_SET:
+        if rid in done:
+            continue
+        if before + client.ledger.spent() - start > cap - 400:
+            print("credit limit for this section reached"); break
+        if time_limit == 0 or _time.time() - t0 > time_limit:
+            if time_limit:
+                print(f"{len(done)}/{len(HARD_SET)} done; time budget for this cell used, the next cell continues")
+            break
+        doc = extract(text, HCFG)
+        ents = [e for e in doc.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.type != EntityType.NAME]
+        rec = Record(rid.replace(":", "_"), "heldout", cat, text, HCFG,
+                     [GoldEntity(e.role, e.type, e.canonical, e.surface, e.critical, e.span) for e in ents])
+        try:
+            arms = run_arms([rec], client, "dev", "artifacts/hard/" + rec.id, arms=("A", "C", "D"))
+        except Exception as exc:
+            print("stopped:", rid, type(exc).__name__, exc); break
+        row = {"id": rid, "src": src, "category": cat, "text": text, "arms": {}}
+        for a, items in arms.items():
+            _r, rep = items[0]
+            att = [t for o in rep.outcomes for t in o.attempts if t.selected]
+            row["arms"][a] = {"rows": entity_outcomes(rec, rep), "credits": rep.credits,
+                              "heard": " | ".join(t.transcript for t in att), "sessions": [(t.tts_session, t.stt_session) for t in att]}
+        with open(HARD_LOG, "a", encoding="utf-8") as f:
+            f.write(_json.dumps(row, ensure_ascii=False, default=str) + "\\n")
+        done[rid] = row
+        print(f"{len(done):>2}/{len(HARD_SET)} {cat:<24} A {_passes(row, 'A')}  D {_passes(row, 'D')}  credits {before + client.ledger.spent() - start}")
+    return [done[r[1]] for r in HARD_SET if r[1] in done]
+
+
+def _passes(row, arm):
+    rs = row["arms"][arm]["rows"]
+    return f"{sum(x['status'] in ('VERIFIED', 'CORRECTED_AND_VERIFIED') for x in rs)}/{len(rs)}"
+
+
+def report_hard(results):
+    from collections import defaultdict
+    cat = defaultdict(lambda: {"A": [0, 0], "D": [0, 0]})
+    for row in results:
+        for a in ("A", "D"):
+            for x in row["arms"][a]["rows"]:
+                cat[row["category"]][a][0] += x["status"] in ("VERIFIED", "CORRECTED_AND_VERIFIED")
+                cat[row["category"]][a][1] += 1
+    print(f"{'category':<26} {'raw A':>9} {'pipeline D':>11}")
+    tot = {"A": [0, 0], "D": [0, 0]}
+    for c in sorted(cat):
+        for a in ("A", "D"):
+            tot[a][0] += cat[c][a][0]; tot[a][1] += cat[c][a][1]
+        print(f"{c:<26} {cat[c]['A'][0]:>4}/{cat[c]['A'][1]:<4} {cat[c]['D'][0]:>5}/{cat[c]['D'][1]:<4}")
+    for a in ("A", "D"):
+        print(f"arm {a}: {tot[a][0]}/{tot[a][1]} values verified ({tot[a][0] / max(tot[a][1], 1):.1%})")
+    ra = [x for row in results for x in row["arms"]["A"]["rows"]]
+    rd = [x for row in results for x in row["arms"]["D"]["rows"]]
+    if ra:
+        print("paired bootstrap A -> D (per sentence):", bootstrap_diff(ra, rd))
+    print("credits: A", sum(r["arms"]["A"]["credits"] for r in results), "| C+D", sum(r["arms"]["C"]["credits"] + r["arms"]["D"]["credits"] for r in results))
+    print("\\nRaw Gradium readings the verifier flagged (finding candidates; confirm by listening to artifacts/hard/<id>/A):")
+    for row in results:
+        bad = [x for x in row["arms"]["A"]["rows"] if x["status"] not in ("VERIFIED", "CORRECTED_AND_VERIFIED")]
+        if bad:
+            s = row["arms"]["A"]["sessions"]
+            print(f"- [{row['category']}] {row['text']}\\n    heard: {row['arms']['A']['heard']}\\n    "
+                  f"{[(x['type'], x['status'], x.get('codes')) for x in bad]}  tts/stt {s}")
+'''
+
+
+def hard_section():
+    """Section 9: live test on the pre-registered held-out hard sentences (benchdata/hard_live_selection.json)."""
+    with open("benchdata/hard_live_selection.json", encoding="utf-8") as f:
+        sel = json.load(f)
+    rows = ",\n".join("    " + json.dumps([s["src"].split("/")[0], s["id"], s["category"], s["text"]], ensure_ascii=False) for s in sel)
+    run = ("# Continue the run (stops itself before the 5-minute cell limit; does nothing once all sentences are done)\n"
+           "hard_results = run_hard(client)")
+    return ([("markdown", HARD_MD), ("code", HARD_CODE.replace("@ROWS@", rows))] + [("code", run)] * 4
+            + [("code", "report_hard(run_hard(client, time_limit=0))")])
+
+
 def main():
     cells = []
     for kind, body in SECTIONS:
+        if kind == "markdown" and body.startswith("## Known limits"):
+            cells += [cell(k, s) for k, s in hard_section()]
         if kind == "@modules":
             cells += [cell(k, s) for k, s in modules_source()]
         else:

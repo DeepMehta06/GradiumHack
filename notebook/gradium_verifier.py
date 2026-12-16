@@ -879,6 +879,10 @@ CURRENCY_SYMS = {"₹": "INR", "$": "USD", "€": "EUR", "£": "GBP"}
 CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD"}
 _DOLLAR_WORDS = {"dollar", "dollars"}
 MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
+MINOR_ONLY = {"cents": None, "cent": None, "paise": "INR", "paisa": "INR", "pence": "GBP", "penny": "GBP"}
+UNIT_ABBR = frozenset({"hr", "hrs", "lb", "lbs", "ml", "kg", "km", "ft", "mg", "oz", "gb", "mb", "tb", "kb", "cm", "mm", "kw", "kwh", "hz",
+                       "ghz", "mhz", "mph", "kph", "yd", "mi", "sec", "min", "mins", "pcs", "qty"})
+_SYM_WORDS = {"+": "plus", "=": "equals", "×": "times", "÷": "divided"}
 NEG_WORDS = {"minus", "negative"}
 DIR_WORDS = {"debit": Direction.DEBIT, "dr": Direction.DEBIT, "credit": Direction.CREDIT, "cr": Direction.CREDIT}
 MONTH_WORDS = {m: i + 1 for i, m in enumerate(MONTHS)}
@@ -887,6 +891,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
+|(?P<phone>(?:\+\d{1,3}[ .-]?)?\(\d{2,5}\)[ .-]?\d{2,8}(?:[ .-]\d{2,8}){0,3}(?![\w-]))
 |(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
@@ -894,7 +899,7 @@ TOKEN_RE = re.compile(r"""
 |(?P<time>\d{1,2}:\d{2})
 |(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!,?\d)|\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?(?!,?\d)|\d+(?:\.\d+)?)
 |(?P<word>[A-Za-z]+(?:'[A-Za-z]+)?)
-|(?P<sym>[₹$€£%@])
+|(?P<sym>[₹$€£%@=+×÷])
 |(?P<punct>[,.;:()\-/!?])
 """, re.X)
 
@@ -910,6 +915,7 @@ class Tok:
 
 def normalize(text: str) -> str:
     t = text.replace("’", "'")
+    t = re.sub(r"(?<=\b\d)(?=[apAP]\.?[mM]\b)|(?<=\b\d\d)(?=[apAP]\.?[mM]\b)", " ", t)
     t = re.sub(r"\b([apAP])\.\s?[mM]\b\.?", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"(?<=[A-Za-z])-(?=[a-z])", " ", t)
     t = re.sub(r"\b([apAP]) ?[mM]\b", lambda m: m.group(1).lower() + "m", t)
@@ -1092,6 +1098,8 @@ class _Parser:
             k = self.t[q]
             if k.kind == "word":
                 ctx.append(k.low)
+            elif k.kind == "sym" and k.text in _SYM_WORDS:
+                ctx.append(_SYM_WORDS[k.text])  # '35 + 273 = 308' carries the same binding cues as 'plus' / 'equals'
             elif k.kind == "punct" and k.text in ".;":
                 prev = self.t[q - 1] if q >= 1 else None
                 if k.text == "." and prev is not None and prev.kind == "word" and len(prev.text) <= 3 and ctx == []:
@@ -1115,6 +1123,8 @@ class _Parser:
                 day = None
                 p = i - 1
                 if self.free(p) and self.tk(p) is not None and self.t[p].low == "of":
+                    p -= 1
+                elif self.free(p) and self.tk(p) is not None and self.t[p].text == "," and self.tk(p - 1) is not None and self.t[p - 1].kind == "ord":
                     p -= 1
                 if self.free(p) and self.t[p].kind in ("ord", "num") and self._day_ok(self.t[p]):
                     day = self._day_val(self.t[p])
@@ -1256,6 +1266,8 @@ class _Parser:
         nxt = self.tk(end)
         if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm", "o'clock", "oclock"):
             return False
+        if nxt is not None and (nxt.kind == "num" or (nxt.kind == "word" and (nxt.low in WORD_NUMS or nxt.low in ("oh", "point")))):
+            return False
         if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low == "percent"):
             return False
         if nxt is not None and nxt.kind == "sym":
@@ -1288,6 +1300,10 @@ class _Parser:
                 self._emit_time(int(k.text), 0, self.t[i + 2].low, i, i + 3)
             elif k.kind == "num" and re.fullmatch(r"\d{1,2}", k.text) and self.is_word(i + 1, {"am", "pm"}) and 1 <= int(k.text) <= 12:
                 self._emit_time(int(k.text), 0, self.t[i + 1].low, i, i + 2)
+            elif k.kind == "num" and re.fullmatch(r"\d{3,4}", k.text):
+                self._digit_run_time(i, k)
+            elif k.kind == "num" and re.fullmatch(r"\d{1,2}", k.text) and self._split_digit_time(i, k):
+                continue
             elif k.kind == "word" and k.low in WORD_NUMS and k.low not in ("oh", "o"):
                 r = self.read_number(i, allow_point=False)
                 if r is None:
@@ -1305,6 +1321,61 @@ class _Parser:
                     r2 = self.read_number(j, allow_point=False)
                     if r2 is not None and 0 < r2[0] < 60 and self.is_word(r2[2], {"am", "pm"}):
                         self._emit_time(int(h), int(r2[0]), self.t[r2[2]].low, i, r2[2] + 1)
+
+    def _digit_run_time(self, i, k):
+        """STT writes spoken clock times without a separator ("at 1430", "1800 hours", "at 704"). Only read as a time after a
+        time cue or before "hours"; a 3-digit run is flagged because "seven hundred four" is transcribed the same way."""
+        prev = self.tk(i - 1)
+        nxt = self.tk(i + 1)
+        if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm") and self.free(i + 1):
+            h, m = int(k.text[:-2]), int(k.text[-2:])
+            if 1 <= h <= 12 and m <= 59:  # 'R 245 p.m.': a digit run with a meridiem is a clock time
+                self._emit_time(h, m, nxt.low, i, i + 2)
+            return
+        hours_after = nxt is not None and nxt.kind == "word" and nxt.low in ("hours", "hrs")
+        cue_before = prev is not None and prev.kind == "word" and prev.low in self.TIME_CUES
+        if not (hours_after or cue_before):
+            return
+        if nxt is not None and (nxt.kind == "num" or (nxt.kind == "punct" and nxt.text == "-" and self.tk(i + 2) is not None and self.t[i + 2].kind == "num")):
+            return
+        if nxt is not None and not hours_after and (nxt.kind == "sym" or (nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS
+                                                    or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low in ("percent", "am", "pm")))):
+            return
+        h, m = int(k.text[:-2]), int(k.text[-2:])
+        if h > 23 or m > 59 or (len(k.text) == 4 and not hours_after and k.text[:2] in ("19", "20")):
+            return
+        end = i + 2 if hours_after else i + 1
+        self._emit_time(h, m, None, i, end)
+        self.out[-1].flags.add("digit_run" if len(k.text) == 3 else "digit_run4")
+        self.out[-1].raw = k.text
+
+    def _split_digit_time(self, i, k):
+        """'at 3, 52' / 'at 4 52': STT split an hour and a two-digit minute after a time cue (the digit form of 'three fifty two')."""
+        prev = self.tk(i - 1)
+        if prev is None or prev.kind != "word" or prev.low not in self.TIME_CUES:
+            return False
+        j = i + 1
+        if self.tk(j) is not None and self.t[j].text == "," and self.free(j):
+            j += 1
+        mk = self.tk(j)
+        if mk is None or mk.kind != "num" or not re.fullmatch(r"\d\d", mk.text) or not self.free(j):
+            return False
+        h, m = int(k.text), int(mk.text)
+        if h > 23 or m > 59:
+            return False
+        nxt = self.tk(j + 1)
+        if len(mk.text) == 2 and nxt is not None and nxt.kind == "punct" and nxt.text == "-":
+            return False
+        if nxt is not None and (nxt.kind in ("num", "sym") or (nxt.kind == "punct" and nxt.text in ",.:" and self.tk(j + 2) is not None
+                                                             and self.t[j + 2].kind == "num" and self.t[j + 2].start == nxt.start + 1)):
+            return False
+        if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ
+                                                       or nxt.low in MINOR_WORDS or nxt.low == "percent"):
+            return False
+        mer = nxt.low if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm") else None
+        self._emit_time(h, m, mer, i, j + (2 if mer else 1))
+        self.out[-1].flags.add("split_digits")
+        return True
 
     def _emit_time(self, h, m, mer, a, b):
         if m > 59 or h > 23:
@@ -1329,12 +1400,22 @@ class _Parser:
             last_end_ok = i
             while j < self.n and self.free(j):
                 k = self.t[j]
-                if self._ident_ok(j) or (parts and k.kind == "word" and k.text.isupper() and 2 <= len(k.text) <= 4 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm")):
+                if len(parts) >= 3 and all(p.isdigit() for p in parts) and all(len(p) == 1 for p in parts[:3]) and k.kind == "word" and 10 <= WORD_NUMS.get(k.low, 0) <= 99:
+                    # phone-style pairs after spelled digits: "eight oh four, thirty six twenty four"
+                    r = self.read_number(j, allow_point=False)
+                    if r is not None and r[3] == {"word_numeral"} and 10 <= r[0] <= 99:
+                        parts.append(str(int(r[0])))
+                        j = last_end_ok = r[2]
+                        continue
+                if self._ident_ok(j) or (parts and k.kind == "word" and k.text.isupper() and 2 <= len(k.text) <= 4 and k.low not in UNIT_ABBR
+                                         and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm")):
                     parts.append(self._ident_text(k))
                     j += 1
                     last_end_ok = j
                     continue
-                if k.kind == "punct" and k.text in ",-/" and j + 1 < self.n and self.free(j + 1) and self._ident_ok(j + 1):
+                if k.kind == "punct" and k.text in ",-/()" and j + 1 < self.n and self.free(j + 1) and self._ident_ok(j + 1) \
+                        and not (k.text == "," and self._written_vs_spelled(j - 1, j + 1)) \
+                        and not (k.text == "-" and not (self.t[j - 1].start + len(self.t[j - 1].text) == k.start == self.t[j + 1].start - 1)):
                     j += 1
                     continue
                 break
@@ -1357,12 +1438,16 @@ class _Parser:
 
     def _ident_ok(self, i):
         k = self.t[i]
-        if k.kind in ("alnum", "mix"):
+        if k.kind in ("alnum", "mix", "phone"):
             return True
         if k.kind == "num":
             return "," not in k.text and "." not in k.text
         if k.kind == "word":
             if k.low in DIGIT_WORDS and k.low != "oh":
+                prv = self.tk(i - 1)
+                if prv is not None and prv.kind == "word" and (prv.low in SCALES or prv.low == "and" or (
+                        prv.low in WORD_NUMS and WORD_NUMS[prv.low] >= 20 and WORD_NUMS[prv.low] % 10 == 0)):
+                    return False
                 nxt = self.tk(i + 1)
                 if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ
                                                                or nxt.low in MINOR_WORDS or nxt.low == "percent"):
@@ -1375,6 +1460,13 @@ class _Parser:
                 return nxt is not None and nxt.kind in ("num", "mix", "alnum") and "," not in nxt.text
         return False
 
+    def _written_vs_spelled(self, p, q):
+        """'500mm, seven' or '18x12x10, three': a written code and a spelled digit word are two values, not one identifier."""
+        a, b = self.tk(p), self.tk(q)
+        if a is None or b is None:
+            return False
+        return (a.kind in ("mix", "alnum") and b.kind == "word") or (a.kind == "word" and b.kind in ("mix", "alnum"))
+
     def _after_point(self, i):
         q = i - 1
         while q >= 0 and self.t[q].kind == "word" and self.t[q].low in DIGIT_WORDS:
@@ -1384,7 +1476,7 @@ class _Parser:
     def _ident_text(self, k):
         if k.kind == "word" and k.low in DIGIT_WORDS:
             return str(DIGIT_WORDS[k.low])
-        return k.text.replace("-", "").replace("/", "")
+        return re.sub(r"[^A-Za-z0-9]", "", k.text)
 
     def numbers(self):
         i = 0
@@ -1421,6 +1513,42 @@ class _Parser:
                 continue
             value, places, e, nf = r
             alts = self._alts
+            pair = None
+            if cur_code is None and nf == {"word_numeral"} and 1 <= value <= 99 and not alts:
+                pr = self._pair_tail(e)
+                if pr is not None:
+                    pair = (value, pr[0])
+                    value, e = value * 100 + pr[0], pr[1]
+                    nf = nf | {"pair_reading"}
+            if cur_code is None and pair is None and nf == {"word_numeral"} and not alts:
+                special = False
+                if 0 <= value <= 9 and self.is_word(e, DIGIT_WORDS) and self.free(e):
+                    q, digs = e, str(int(value))
+                    while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS) and not (self.is_word(q + 1, SCALES)):
+                        digs += str(DIGIT_WORDS[self.t[q].low])
+                        q += 1
+                    if q >= e + 2:
+                        value, e, special = Decimal(digs), q, True
+                        nf = nf | {"digit_sequence"}
+                if not special and 1 <= value <= 99:
+                    yr = self._year_tail(e)
+                    if yr is not None:
+                        # 'nineteen ninety eight' is a year reading; 'forty six thirty seven' or 'four eighty six' is a colloquial pair,
+                        # which is never a silent pass (the aligner sends a match to human review)
+                        nf = nf | {"year_reading" if value in (19, 20) else "colloquial_pair"}
+                        value, e, special = value * 100 + yr[0], yr[1], True
+                if special and self.is_word(e, {"point"}) and self.free(e) and self.is_word(e + 1, DIGIT_WORDS):
+                    q, frac = e + 1, ""
+                    while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS):
+                        frac += str(DIGIT_WORDS[self.t[q].low])
+                        q += 1
+                    value, places, e = value + Decimal("0." + frac), len(frac), q
+            if cur_code is None and nf <= {"word_numeral", "digit_token"} and places == 0 and 0 < value < 100 and not alts \
+                    and self.is_word(e, set(MINOR_ONLY)) and self.free(e):
+                self.emit(EntityType.MONEY, [Money(value / Decimal(100), MINOR_ONLY[self.t[e].low], False, Direction.NONE, 2)], a, e + 1,
+                          flags | nf | {"minor_only"})
+                i = e + 1
+                continue
             flags |= nf
             if self.is_word(e, {"percent"}) and self.free(e) or (self.tk(e) is not None and self.t[e].kind == "sym" and self.t[e].text == "%" and self.free(e)):
                 self.emit(EntityType.PERCENT, [Percent(value, places)], a, e + 1, flags | {"percent"})
@@ -1455,7 +1583,9 @@ class _Parser:
                     flags.add("minor_unit")
             neg = False
             q = a - 1
-            if q >= 0 and self.free(q) and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
+            binary = q >= 1 and ((self.t[q].kind == "word" and self.t[q].low == "minus") or (self.t[q].kind == "punct" and self.t[q].text == "-")) and (
+                self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS or self.t[q - 1].low in SCALES)
+            if q >= 0 and self.free(q) and not binary and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
                 neg = True
                 a = q
                 flags.add("sign_word")
@@ -1471,12 +1601,45 @@ class _Parser:
                 direction = DIR_WORDS[self.t[a - 2].low]
                 a = a - 2
                 flags.add("direction_word")
+            if pair is not None and "minor_unit" not in flags:
+                # "fourteen ninety five dollars" is heard as 1495 or as 14.95: both readings are kept, so it is never a silent pass
+                alts = [value, pair[0] + pair[1] / Decimal(100)]
             vals = alts if alts else [value]
             if cur_code:
                 self.emit(EntityType.MONEY, [Money(v, cur_code, neg, direction, places) for v in vals], a, e, flags)
             else:
                 self.emit(EntityType.NUMBER, [Number(-v if neg else v, places) for v in vals], a, e, flags)
             i = e
+
+    def _year_tail(self, e):
+        """'nineteen ninety eight' = 1998, 'twenty twenty five' = 2025, 'nineteen oh five' = 1905 (no currency word follows)."""
+        if self.is_word(e, {"oh", "o", "zero"}) and self.free(e):
+            d = self._small(e + 1, 1, 9)
+            return (Decimal(d), e + 2) if d is not None and not self.is_word(e + 2, WORD_NUMS) else None
+        r2 = self.read_number(e, allow_point=False)
+        if r2 is None or r2[3] != {"word_numeral"} or not 10 <= r2[0] <= 99:
+            return None
+        return r2[0], r2[2]
+
+    def _pair_tail(self, e):
+        """Colloquial pair reading before a currency word: 'fourteen ninety five dollars' (1495 or 14.95), 'twelve oh one dollars'."""
+        if self.is_word(e, {"oh", "o"}) and self.free(e):
+            d = self._small(e + 1, 1, 9)
+            end = e + 2
+            if d is None or (self.is_word(end, WORD_NUMS) and self.free(end)):
+                return None
+            v2 = d
+        else:
+            r2 = self.read_number(e, allow_point=False)
+            if r2 is None or r2[3] != {"word_numeral"} or not 10 <= r2[0] <= 99:
+                return None
+            v2, end = r2[0], r2[2]
+        nxt = self.tk(end)
+        if nxt is None or not self.free(end) or nxt.kind != "word":
+            return None
+        if nxt.low in CURRENCY_WORDS or (nxt.low in CURRENCY_ADJ and self.is_word(end + 1, _DOLLAR_WORDS)):
+            return Decimal(v2), end
+        return None
 
     def _minor(self, e):
         k = self.tk(e)
@@ -1581,9 +1744,15 @@ def compare(exp, obs) -> list:
             return ["LEADING_ZERO_LOST"]
         return ["IDENT_MISMATCH"]
     if isinstance(exp, Number):
-        if isinstance(obs, Number):
-            return [] if obs.value == exp.value else ["VALUE_MISMATCH"]
-        return ["TYPE_MISMATCH"]
+        if isinstance(obs, Money):
+            got = -obs.amount if obs.negative else obs.amount
+        elif isinstance(obs, (Number, Percent)):
+            got = obs.value
+        else:
+            return ["TYPE_MISMATCH"]
+        if got == exp.value:
+            return []
+        return ["SIGN_LOST"] if got == -exp.value else ["VALUE_MISMATCH"]
     if isinstance(exp, Name):
         return [] if isinstance(obs, Name) and obs.value.casefold() == exp.value.casefold() else ["NAME_MISMATCH"]
     return ["UNSUPPORTED_TYPE"]
@@ -1672,8 +1841,8 @@ CUR = r"(?:₹|\$|€|£|(?<![A-Za-z$])(?:Rs\.?|INR|AU\$|CA\$|US\$|A\$|C\$|USD|A
 MULT_WORDS = {"thousand": 3, "million": 6, "mn": 6, "billion": 9, "bn": 9, "lakh": 5, "lakhs": 5, "lac": 5, "lacs": 5, "crore": 7, "crores": 7}
 MULT_LETTERS = {"k": 3, "m": 6, "b": 9}
 MONEY_RE = re.compile(rf"(?P<lp>\()?\s*(?P<sign>[-−–])?\s*(?:(?P<c1>{CUR})\s*)?(?P<n>{NUM})(?:\s*(?P<mw>billion|bn|million|mn|thousand|crores?|lakhs?|lacs?)\b|(?P<ms>[BMK])\b)?(?:\s*(?P<c2>{CUR}))?\s*(?P<rp>\))?(?:\s*(?P<dir>Dr|Cr|DR|CR)\b\.?)?", re.I)
-FOREIGN_NUM_RE = re.compile(r"(?<![\w.,])(?:\d{1,3}(?:[.\u00a0\u202f' ]\d{3})+,\d+|\d+,\d{1,2})(?!\d|,\d)")
-PCT_RE = re.compile(r"(?P<n>\d+(?:\.\d+)?)\s*%")
+FOREIGN_NUM_RE = re.compile(r"(?<![\w.,=\[])(?:\d{1,3}(?:[.\u00a0\u202f' ]\d{3})+,\d+|\d+,\d{1,2})(?!\d|,\d)")
+PCT_RE = re.compile(r"(?P<n>\d+(?:\.\d+)?)\s*(?:%|percent\b|per\s+cent\b)", re.I)
 TIME_RE = re.compile(r"(?<![\d:])\b(?P<h>\d{1,2}):(?P<m>\d{2})(?![\d:]|[,.]\d)\s*(?P<mer>am|pm|a\.m\.|p\.m\.)?", re.I)
 TIME_HOUR_RE = re.compile(r"(?<![\d:.,/-])\b(?P<h>\d{1,2})\s*(?P<mer>am|pm|a\.m\.|p\.m\.)(?![\w])", re.I)
 DATE_NUM_RE = re.compile(r"(?<![\w./-])(?P<a>\d{1,2})[/\-.](?P<b>\d{1,2})[/\-.](?P<y>\d{4}|\d{2})(?![\w]|[./-]\d)")
@@ -1699,10 +1868,36 @@ _NUMCELL = r"\d[\d,]*(?:\.\d+)?"
 WS_ROW_RE = re.compile(rf"\s{{2,}}(?P<q>{_NUMCELL})\s{{2,}}(?P<u>{_NUMCELL})\s{{2,}}(?P<a>{_NUMCELL})\s*$")
 WS_HEADER_RE = re.compile(r"(?i)^(?=.*\b(?:qty|quantity)\b)(?=.*\b(?:unit\s*price|price|rate)\b)(?=.*\b(?:amount|total)\b)")
 DOC_CURRENCY_MARKERS = (("INR", r"₹|\bINR\b|\bRs\.?(?=\s*\d)"), ("EUR", r"€|\bEUR\b"), ("GBP", r"£|\bGBP\b"), ("USD", r"\bUSD\b"))
-ABBREVS = {r"\bA/c\b": ("account", "A/c"), r"\bLtd\.?": ("limited", "Ltd"), r"\bPvt\.?": ("private", "Pvt"), r"\bp\.a\.": ("per annum", "p.a.")}
+BARE_NUM_RE = re.compile(r"(?<![\w.,/:#@+$€£₹°½\-−–=\[])(?<![A-Za-z_]\()(?P<sign>[-−](?=\d))?(?P<n>(?!0\d)(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)(?:\.\d+)?)"
+                         r"(?![\w/:@½%,.]\d|[\w/:@½%]|[-–]\d|\.\w|,\d)")
+_NUM_BLOCK_PREV = frozenset({"version", "v", "ver", "python", "ios", "android", "ubuntu", "windows", "macos", "release", "build", "page", "pp", "p",
+                             "no", "nr", "flight", "platform", "gate", "seat", "isbn", "tel", "phone", "fax", "mobile", "ext", "zip", "pin"})
+_TIME_CUE_WORDS = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
+_SECTION_WORDS = frozenset({"part", "section", "sec", "article", "art", "clause", "chapter", "ch", "rule", "paragraph", "para", "item", "step", "figure", "fig", "table"})
+_UNIT_CAPS = frozenset({"gb", "mb", "tb", "kb", "ghz", "mhz", "khz", "hz", "kg", "km", "cm", "mm", "ml", "kw", "kwh", "mw", "hp", "rpm", "mph", "kph", "dpi", "fps"})
+_SYMBOL_WORDS = {"=": "equals", "+": "plus", "×": "times", "x": "times", "÷": "divided", "*": "times", "-": "minus", "−": "minus", "/": "over"}
+OPERATOR_RE = re.compile(r"(?<=[\d%])\s*(?P<op>[+=×÷−]|(?<=\s)[-*x](?=\s))\s*(?=\d)")
+OPERATOR_WORDS = {"+": "plus", "=": "equals", "×": "times", "x": "times", "*": "times", "÷": "divided by", "−": "minus", "-": "minus"}
+PHONE_RE = re.compile(r"(?<![\w+.,/-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,5}\)[\s.-]?\d{2,8}|0|\d{2,8})(?:[ .-]\d{1,8}){1,4}(?![\w-]|[.,]\d)")
 
 
 # ===== gr_extract (3/5) =====
+def _lead_words(before: str) -> list:
+    """The one or two words written just before a value, used as an answer-blind binding label (operators are named as spoken)."""
+    out = []
+    for m in reversed(list(re.finditer(r"[A-Za-z]+|[=+×÷*/−-]|[.;:!?\d]", before[-40:]))):
+        tok = m.group(0)
+        if len(out) == 2 or re.fullmatch(r"[.;:!?\d]", tok):
+            break
+        if tok in _SYMBOL_WORDS:
+            if not out:
+                out.insert(0, _SYMBOL_WORDS[tok])
+            break
+        out.insert(0, tok.lower())
+    return ["^" + " ".join(out)] if out else []  # '^': must be the words heard immediately before the value
+ABBREVS = {r"\bA/c\b": ("account", "A/c"), r"\bLtd\.?": ("limited", "Ltd"), r"\bPvt\.?": ("private", "Pvt"), r"\bp\.a\.": ("per annum", "p.a.")}
+
+
 class _Cell:
     """Minimal match-like wrapper so table cells reuse the money handler."""
 
@@ -1869,6 +2064,8 @@ class Extractor:
     def _new(self, etype, span, surface, canonical, blk, interp=Interp.RESOLVED, cands=None, evid=None, crit=None, labels=None, role=None):
         self._n += 1
         crit = crit if crit is not None else (blk.critical_hint if blk.critical_hint is not None else etype in (EntityType.MONEY, EntityType.DATE, EntityType.PERCENT, EntityType.IDENT, EntityType.TIME))
+        if not labels and not blk.role_labels and etype not in (EntityType.NAME, EntityType.ABBREV):
+            labels = _lead_words(self.text[blk.start:span[0]])
         e = Entity(id=f"e{self._n}", type=etype, span=span, surface=surface, canonical=canonical, interp=interp,
                    candidates=cands or [], interp_evidence=evid or [], role=role or blk.role, role_labels=list(labels or blk.role_labels),
                    critical=bool(crit), order=self._n)
@@ -1900,10 +2097,16 @@ class Extractor:
 
         if b.role == "ws_table_row":
             m = WS_ROW_RE.search(line)
+            q = m.group("q")
+            if re.fullmatch(r"[1-9]\d{0,3}", q):
+                take(m.start("q"), m.end("q"))
+                self._new(EntityType.NUMBER, (base + m.start("q"), base + m.end("q")), q, Number(_dec(q)), b, crit=True, role="quantity",
+                          labels=["quantity", "qty"])
             for grp, role, labels in (("u", "line_unit_price", ["unit price", "price"]), ("a", "line_amount", ["amount", "total"])):
                 a_, z_ = m.start(grp), m.end(grp)
                 take(a_, z_)
                 self._money(b, base, a_, z_, _Cell(m.group(grp)), "", None, (role, True, "money", labels))
+            self._numbers(b, base, line, free, take)
             return
         if b.expected_type in ("ident", "name"):
             value = line[vstart:].strip()
@@ -1922,6 +2125,7 @@ class Extractor:
                 if free(a, z):
                     take(a, z)
                     self._date(b, base, a, z, m, kind)
+        self._phones(b, base, line, free, take)
         for m in FOREIGN_NUM_RE.finditer(sect):
             a, z = off + m.start(), off + m.end()
             if free(a, z):
@@ -1977,7 +2181,79 @@ class Extractor:
             take(a, z)
             self._money(b, base, a, z, m, c, neg_override, prose)
         self._prose_idents(b, base, line, free, take)
+        self._numbers(b, base, line, free, take)
+        self._operators(b, base, line, free, take)
         self._abbrevs(b, base, line, taken)
+
+    def _operators(self, b, base, line, free, take):
+        """'705 - 30 = 675': the operators carry meaning, so each one between two checked numbers must be heard too."""
+        if self.cfg.lang != "en":
+            return
+        for m in OPERATOR_RE.finditer(line):
+            a, z = m.start("op"), m.end("op")
+            near = [e for e in self.entities if e.type in (EntityType.NUMBER, EntityType.PERCENT) and e.span[1] - base <= a and a - (e.span[1] - base) <= 3]
+            after = [e for e in self.entities if e.type == EntityType.NUMBER and e.span[0] - base >= z and (e.span[0] - base) - z <= 3]
+            if not (near and after) or not free(a, z):
+                continue
+            take(a, z)
+            word = OPERATOR_WORDS[m.group("op")]
+            self._new(EntityType.ABBREV, (base + a, base + z), m.group("op"), Name(word), b, crit=True, role="operator", labels=[word])
+
+    def _numbers(self, b, base, line, free, take):
+        """Bare cardinals and decimals (quantities, measurements, operands). Anything that looks like part of a code, range,
+        ratio, version, phone number, year-less date or clock time is left to the not-checked list instead."""
+        if self.cfg.lang != "en":
+            return
+        for m in BARE_NUM_RE.finditer(line):
+            a, z = m.start(), m.end()
+            n = m.group("n")
+            if not free(a, z):
+                continue
+            if "," not in n and "." not in n and len(n) >= 5:
+                continue
+            frac = n.partition(".")[2]
+            if frac and (len(frac) >= 2 and (frac.endswith("0") or frac.startswith("0"))):
+                continue
+            before = line[:a].rstrip()
+            after = line[z:].lstrip()
+            prev_word = re.search(r"([A-Za-z]+)\.?$", before)
+            next_word = re.match(r"([A-Za-z]+)", after)
+            if prev_word and prev_word.group(1).lower() in _NUM_BLOCK_PREV:
+                continue
+            if len(frac) == 2 and int(frac) < 60 and prev_word and prev_word.group(1).lower() in _TIME_CUE_WORDS:
+                continue
+            if any(w and (w.group(1).lower() in MONTHS or w.group(1).lower() in MONTH_ABBR) for w in (prev_word, next_word)):
+                continue
+            if re.search(r"\d[ .-]?$", line[:a]) or re.match(r"[ .-]?\d", line[z:]):
+                continue
+            if frac and prev_word and prev_word.group(1).lower() in _SECTION_WORDS:
+                continue
+            if re.match(r"\s?h\b", line[z:]) or re.search(r"\d\s?h\s*$", line[:a]):
+                continue  # '9 h-17 h', '2h 15': clock/duration notation, left in the not-checked list
+            if re.match(r"\s*[A-Z]\.(?:[A-Z]\.)+", line[z:]) or re.search(r"(?:[A-Z]\.){2,}$|§$", before):
+                continue
+            caps = [w.group(1) for w in (prev_word, next_word) if w and re.fullmatch(r"[A-Z]{2,4}", w.group(1))]
+            if any(c.lower() not in _UNIT_CAPS for c in caps):
+                continue
+            take(a, z)
+            value = _dec(n) * (-1 if m.group("sign") else 1)
+            self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], Number(value, _scale(n)), b, crit=True,
+                      role=b.role if b.role != "unknown" else "number", labels=list(b.role_labels) + _lead_words(before))
+
+    def _phones(self, b, base, line, free, take):
+        for m in PHONE_RE.finditer(line):
+            digits = re.sub(r"\D", "", m.group(0))
+            if not 9 <= len(digits) <= 13:
+                continue
+            seps = re.findall(r"(?<=\d)[ .-](?=\d)", m.group(0))
+            if "." in seps and (len(seps) < 2 or len(set(seps)) > 1):
+                continue  # '935.490912' is a decimal, not a phone number; dotted phones use dots throughout (415.555.0132)
+            a, z = m.start(), m.end()
+            if not free(a, z) or re.search(r"\b[A-Z]{1,3}\s?$", line[:a]) or re.search(r"isbn(?:-?1[03])?[\s:-]*$", line[:a], re.I) or re.match(r"\s?[A-Z]{1,3}\b", line[z:]):
+                continue
+            take(a, z)
+            self._new(EntityType.IDENT, (base + a, base + z), m.group(0), Ident(digits), b, crit=True, role="phone",
+                      labels=list(b.role_labels) + ["phone", "call", "number"] + _lead_words(line[:a]))
 
     def _prose_idents(self, b, base, line, free, take):
         if b.expected_type in ("money", "percent", "date", "time"):
@@ -2192,7 +2468,7 @@ STYLES = {
     EntityType.IDENT: ["CHAR_COMMAS", "CHAR_BREAKS", "CHAR_SPACED_DIGITS"],
     EntityType.NAME: ["AS_WRITTEN"],
     EntityType.ABBREV: ["EXPAND"],
-    EntityType.NUMBER: ["WORDS"],
+    EntityType.NUMBER: ["WORDS", "DIGITS"],
 }
 
 
@@ -2237,10 +2513,12 @@ def _money_words(m: Money, indian: bool, style: str) -> str:
             else:
                 parts.append(names[2] if minor == 1 else names[3])
     out = " ".join(parts)
-    if m.direction == Direction.DEBIT:
-        out += ", debit"
-    elif m.direction == Direction.CREDIT:
-        out += ", credit"
+    word = {Direction.DEBIT: "debit", Direction.CREDIT: "credit"}.get(m.direction)
+    if word and style == "DIGITS_WORD":
+        out += ", " + word
+    elif word:
+        # 'debit of ...': STT inserted full stops between an amount and a trailing 'Debit', making it read as the next line's label
+        out = word + " of " + out
     return out
 
 
@@ -2319,6 +2597,21 @@ def _percent_text(p: Percent, style: str) -> str:
     return txt + " percent"
 
 
+def _number_text(n: Number, indian: bool, style: str) -> str:
+    sign = "minus " if n.value < 0 else ""
+    ip, _, fp = str(abs(n.value)).partition(".")
+    if style == "DIGITS":
+        whole = _indian_digits(int(ip)) if indian else f"{int(ip):,}"
+        return sign + whole + ("." + fp if fp else "")
+    if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS":
+        return sign + year_words(int(ip))  # '2023' in prose is a year: 'twenty twenty-three', which the parser reads back exactly
+    txt = int_words_indian(int(ip)) if indian else int_words_intl(int(ip))
+    if fp:
+        txt += " " + decimal_fraction_words(fp)
+    return sign + txt
+
+
+# ===== gr_verbalize (2/2) =====
 def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[DocumentConfig] = None, aliases: Optional[dict] = None) -> Verbalization:
     cfg = cfg or DocumentConfig()
     style = style or STYLES[entity.type][0]
@@ -2331,6 +2624,11 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
         text = _date_text(c, style)
     elif entity.type == EntityType.TIME:
         text = _time_text(c, style)
+    elif entity.type == EntityType.IDENT and entity.role == "phone" and style != "CHAR_SPACED_DIGITS":
+        sep = ", " if style != "CHAR_BREAKS" else ' <break time="0.3s" /> '
+        text = sep.join(digits_words(g) for g in re.findall(r"\d+", entity.surface))  # keep the written grouping: 415, 555, 0132
+        if entity.surface.lstrip().startswith("+"):
+            text = "plus " + text
     elif entity.type == EntityType.IDENT:
         text = _ident_text(c, style)
     elif entity.type == EntityType.NAME:
@@ -2338,7 +2636,7 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
     elif entity.type == EntityType.ABBREV:
         text = c.value
     elif entity.type == EntityType.NUMBER:
-        text = int_words_intl(int(c.value))
+        text = _number_text(c, _indian(entity, cfg), style)
     else:
         raise ValueError(entity.type)
     ok, val = self_check(entity, text)
@@ -2358,7 +2656,6 @@ def self_check(entity: Entity, text: str) -> tuple:
     return compare(entity.canonical, val) == [], val
 
 
-# ===== gr_verbalize (2/2) =====
 def render_chunk(chunk: Chunk, verbs: dict, doc_text: str) -> str:
     """Replace entity spans in the chunk with their verbalizations and make line ends sentence-like."""
     text = chunk.text
@@ -2372,6 +2669,7 @@ def render_chunk(chunk: Chunk, verbs: dict, doc_text: str) -> str:
     lines = [ln if re.search(r"[.!?]$", ln) else ln + "." for ln in lines]
     out = " ".join(lines)
     out = re.sub(r"\s*\|\s*", ", ", out)
+    out = re.sub(r"(?<=\S) {2,}(?=\S)", ", ", out)
     return out
 
 
@@ -2384,6 +2682,7 @@ on its own: a pass requires a binding that was established independently of the 
 
 import difflib
 import re
+from decimal import Decimal
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -2392,7 +2691,7 @@ NON_MACHINE = (EntityType.NAME, EntityType.ABBREV)
 COMPAT = {
     EntityType.MONEY: (EntityType.MONEY, EntityType.NUMBER),
     EntityType.PERCENT: (EntityType.PERCENT, EntityType.NUMBER),
-    EntityType.NUMBER: (EntityType.NUMBER,),
+    EntityType.NUMBER: (EntityType.NUMBER, EntityType.IDENT, EntityType.MONEY, EntityType.PERCENT, EntityType.TIME),
     EntityType.DATE: (EntityType.DATE,),
     EntityType.TIME: (EntityType.TIME,),
     EntityType.IDENT: (EntityType.IDENT, EntityType.NUMBER),
@@ -2409,8 +2708,13 @@ class AlignmentResult:
 
 
 def label_affinity(entity: Entity, obs: ObservedEntity) -> float:
-    labels = [l.lower().split() for l in entity.role_labels if l.strip()]
-    if not labels or not obs.context:
+    lead = [l[1:].lower().split() for l in entity.role_labels if l.startswith("^")]
+    labels = [l.lower().split() for l in entity.role_labels if l.strip() and not l.startswith("^")]
+    if not obs.context:
+        return 0.0
+    if any(t and obs.context[-len(t):] == t for t in lead):
+        return 1.0
+    if not labels:
         return 0.0
     longest = max(len(l) for l in labels)
     ctx = obs.context
@@ -2452,6 +2756,10 @@ def _coerce(e: Entity, v):
     if e.type == EntityType.IDENT and isinstance(v, Number):
         digits = str(int(v.value)) if v.value == v.value.to_integral_value() else str(v.value)
         return Ident(digits)
+    if e.type == EntityType.NUMBER and isinstance(v, Ident) and v.value.isdigit():
+        return Number(Decimal(v.value))
+    if e.type == EntityType.NUMBER and isinstance(v, TimeV):
+        return Number(Decimal(v.hour * 100 + v.minute))
     return v
 
 
@@ -2471,7 +2779,9 @@ class Aligner:
         aff = label_affinity(e, o)
         if aff > 0 and self._claimed_by_longer_label(e, o):
             aff *= 0.5
-        if o.type != e.type and aff < self.cfg.min_label_affinity:
+        # a bare number may come back as a digit run ("five five nine nine"), or with a unit/percent word attached
+        loose = e.type == EntityType.NUMBER and (o.type != EntityType.IDENT or all(v.value.isdigit() for v in o.values))
+        if o.type != e.type and not loose and aff < self.cfg.min_label_affinity:
             return None
         kn = k / max(n - 1, 1) if n > 1 else 0.0
         jn = j / max(m - 1, 1) if m > 1 else 0.0
@@ -2480,6 +2790,9 @@ class Aligner:
         s = self.cfg.w_label * aff + self.cfg.w_pos * pos + self.cfg.w_value * val
         if o.type == e.type:
             s += 0.2
+        if (e.type == EntityType.MONEY and e.canonical is not None and e.canonical.currency and o.type == EntityType.MONEY
+                and all(getattr(v, "currency", None) not in (None, e.canonical.currency) for v in o.values)):
+            s -= 0.5  # a different spoken currency is evidence of another field ('50 lb' heard as '50 pounds'), not of this amount
         return s, aff, pos
 
     def _claimed_by_longer_label(self, e, o) -> bool:
@@ -2598,7 +2911,9 @@ class Aligner:
         comparable_obs = sum(1 for x in observed if x.type == e.type)
         bijection = comparable_exp == comparable_obs and comparable_exp == len([1 for i2, j2 in pairs.items() if checkable[i2].type == e.type and observed[j2].type == e.type])
         basis = "label" if aff >= cfg.min_label_affinity else "position"
-        if basis == "position" and bijection:
+        same_type = [x for x in checkable if x.id != e.id and x.type == e.type]
+        labels_uninformative = bool(same_type) and all(x.role_labels == e.role_labels for x in same_type)
+        if (basis == "position" or labels_uninformative) and bijection:
             margin = max(margin, 1.0)
         conf = max(0.0, min(1.0, score / (cfg.w_label + cfg.w_pos + 0.2)))
         binding = Binding(e.id, j, basis, conf, margin, aff)
@@ -2617,6 +2932,12 @@ class Aligner:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["SWAP_SUSPECTED"] + codes, e.canonical, [val], binding, evid)
         if margin < cfg.margin_threshold:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["BINDING_AMBIGUOUS"] + codes, e.canonical, [val], binding, evid)
+        if not codes and ("colloquial_pair" in o.flags or (e.type == EntityType.NUMBER and o.type == EntityType.TIME)):
+            return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["COLLOQUIAL_PAIR_READING"], e.canonical, [val], binding,
+                                evid + ["spoken as two pairs (e.g. 'forty six thirty seven'); a listener may hear two numbers"])
+        if not codes and "digit_run" in o.flags:
+            return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["TIME_HEARD_AS_DIGIT_RUN"], e.canonical, [val], binding,
+                                evid + [f"transcript wrote '{o.raw}' after a time cue; 'seven oh four' and 'seven hundred four' transcribe alike"])
         if not codes and len(o.values) > 1:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["OBSERVED_AMBIGUOUS"], e.canonical, list(o.values), binding, evid)
         if codes:
@@ -2631,12 +2952,32 @@ def _tokens(s: str) -> list:
     return re.findall(r"[a-z0-9]+", s.casefold())
 
 
+OPERATOR_SYNONYMS = {"plus": {"plus", "add", "added"}, "minus": {"minus", "subtract", "subtracted", "less"},
+                     "equals": {"equals", "equal", "is", "makes", "gives"}, "times": {"times", "multiplied", "x", "into"},
+                     "divided by": {"divided", "over"}}
+_OP_SPOKEN = {"+": "plus", "=": "equals", "×": "times", "÷": "divided", "−": "minus", "-": "minus"}
+_OP_SYMBOLS_RE = re.compile(r"[+=×÷−]|(?<=\d)\s*-\s*(?=\d)|(?<=\s)-(?=\s)")
+
+
 def check_names(expected: list, transcript: str, results: dict) -> None:
     """NAME/ABBREV: pass only when every expected token appears in order in the unboosted transcript; otherwise
     UNVERIFIABLE (STT name accuracy is not trustworthy enough to call a TTS error). Mutates `results` (id -> EntityResult)."""
     toks = _tokens(transcript)
+    op_toks = _tokens(_OP_SYMBOLS_RE.sub(lambda m: " " + _OP_SPOKEN[m.group(0).strip()] + " ", transcript))
+    op_pos = 0
     for e in expected:
         if e.type not in NON_MACHINE or e.canonical is None:
+            continue
+        if e.role == "operator":
+            # operators are plain words STT transcribes reliably, so a missing one is a mismatch, checked in document order
+            syn = OPERATOR_SYNONYMS.get(e.canonical.value, {e.canonical.value})
+            hit = next((i for i in range(op_pos, len(op_toks)) if op_toks[i] in syn), None)
+            if hit is None:
+                results[e.id] = EntityResult(e.id, Status.MISMATCH, ["OPERATOR_NOT_HEARD"], e.canonical, [], None,
+                                             [f"expected '{e.canonical.value}' ({e.surface}) after the previous operator"])
+            else:
+                op_pos = hit + 1
+                results[e.id] = EntityResult(e.id, Status.VERIFIED, [], e.canonical, [], None, [f"heard '{op_toks[hit]}'"])
             continue
         want = _tokens(getattr(e.canonical, "value", ""))
         pos, ok = 0, True
@@ -3826,9 +4167,10 @@ def audit_sheet(arm_reports: dict, out_dir: str, n: int, seed: int = 0) -> tuple
     return os.path.join(out_dir, "audit_sheet.csv"), kp
 
 
-# ===== gr_demo (1/2) =====
+# ===== gr_demo (1/3) =====
 """One-call notebook entry points: offline self-test, verifier controls, contest-passage coverage and live runs, dev benchmark, findings reproduction, sealed-hash check."""
 
+import dataclasses
 import hashlib
 import json
 import os
@@ -3943,7 +4285,7 @@ class _FaultVoice:
                 "credits": 0, "tts_latency": 0.0, "stt_latency": 0.0}
 
 
-# ===== gr_demo (2/2) =====
+# ===== gr_demo (2/3) =====
 def selftest() -> dict:
     """Offline regression checks (zero credits, no Gradium call). Each case encodes a defect found by a public benchmark."""
     usd = DocumentConfig(default_currency="USD")
@@ -3972,6 +4314,13 @@ def selftest() -> dict:
         "spoken word time after a cue": lambda: [(o.values[0].hour, o.values[0].minute) for o in parse_spoken("meet at seven oh four") if o.type == EntityType.TIME] == [(7, 4)],
         "comma after a decimal amount keeps the decimals": lambda: [o.values[0].scale for o in parse_spoken("came to $1,814,342.28, including tax.") if o.type == EntityType.MONEY] == [2],
         "single wrong digit is never VERIFIED": lambda: "VERIFIED" not in _verify_against("Amount due: \u20b91,23,456", "Amount due: \u20b91,23,457", inr),
+        "bare numbers and operators are checked (75% of 200 = 150)": lambda: [e[1] for e in ents("75% of 200 = 150", usd)] == ["75%", "200", "=", "150"],
+        "garbled operand is caught ('two fifty' for 200 = 150)": lambda: "MISMATCH" in _heard("75% of 200 = 150.", "seventy five percent of two fifty.", usd),
+        "dropped 'minus' is caught": lambda: "MISMATCH" in _heard("148 - 10 = 138.", "one hundred forty eight ten equals one hundred thirty eight.", usd),
+        "dropped decimal point is caught": lambda: _heard("Reading: 935.490912 at noon.", "Reading: 935490912 at noon.", usd) == ["MISMATCH"],
+        "'fourteen ninety five dollars' is never a silent pass": lambda: _heard("Sold for $1,495.", "sold for fourteen ninety five dollars", usd) == ["NEEDS_HUMAN_REVIEW"],
+        "STT digit-run time '1430' after a cue": lambda: _heard("Lands at 14:30.", "lands at 1430", usd) == ["VERIFIED"],
+        "phone read in pairs": lambda: _heard("Call (503) 804-3624.", "call five zero three eight zero four thirty six twenty four", usd) == ["VERIFIED"],
         "transcript None is contained": lambda: fault("none"),
         "empty transcript is never a pass": lambda: fault("empty"),
         "voice exception is contained": lambda: fault("raise"),
@@ -3987,6 +4336,14 @@ def selftest() -> dict:
         print(("PASS " if ok else "FAIL ") + name)
     print(f"{sum(results.values())}/{len(results)} offline self-test cases passed (voice used in fault cases is a labelled mock).")
     return results
+
+
+def _heard(written: str, transcript: str, cfg: DocumentConfig) -> list:
+    """Statuses for a written text judged against a fixed transcript (taken from public third-party STT output)."""
+    chunks = plan_chunks(extract(written, cfg))
+    ents = [e for c in chunks for e in c.entities]
+    res, _ = RepairEngine(None, cfg)._verify(dataclasses.replace(chunks[0], entities=ents), transcript)
+    return [r.status.value for r in res]
 
 
 def _verify_against(written: str, spoken_source: str, cfg: DocumentConfig) -> list:
@@ -4021,6 +4378,7 @@ def passage_coverage(passages: list, cfg: DocumentConfig = None) -> list:
     return rows
 
 
+# ===== gr_demo (3/3) =====
 def summarize_report(label: str, rep) -> None:
     print("=====", label, rep.counts(), "critical_ok", rep.all_critical_pass(), "credits", rep.credits, "not_checked", len(uncovered_tokens(rep.document)))
     for e in rep.document.entities:

@@ -130,7 +130,7 @@ class TestVerbalize(unittest.TestCase):
         c = plan_chunks(d)[0]
         verbs = {e.id: verbalize(e, None, CFG) for e in c.entities}
         out = render_chunk(c, verbs, d.text)
-        self.assertEqual(out, "Invoice total: fifteen thousand rupees. Note: payment terms net 30.")
+        self.assertEqual(out, "Invoice total: fifteen thousand rupees. Note: payment terms net thirty.")
 
 
 if __name__ == "__main__":
