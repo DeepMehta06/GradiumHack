@@ -220,3 +220,32 @@ What was done about them:
 **Arm comparison (dev records, live, fresh session):** A raw 17/22 (77.3 %): 2 day-first dates, 2 lost Dr/Cr directions, 1 Indian-grouped amount. C verbalized 22/22. D 22/22. A→C +0.23 (CI 0.13, 0.50), n = 3 records.
 
 **Passages re-run with the new code:** inv-001, inv-002 and mixed-001 pass every critical value. bk-001 had "dep Nov 20, six fifteen a.m." transcribed as "November 26.15 a.m."; a new repair style (B-45) puts "at" before the time. Credits for the whole project so far: about 24,000 of the 25,000 cap.
+
+## 11. Accuracy push: probe-driven repair styles and a fresh held-out round (17 Dec 2026, notebook Version 3)
+
+**Order of work** (each step committed before the next):
+1. The round-2 selection was pre-registered (`benchdata/hard_live_selection_r2.json`, commit f636a01): 55 held-out sentences, no text from round 1.
+2. A live **style probe on the dev split** (9 long decimals × 4 spoken forms, one attempt each, about 2,950 credits) gave WORDS 6/9, SPELLED 6/9, DIGITS 6/9 and pause-after-"point" 1/9. Number repair now tries WORDS → SPELLED → DIGITS; the pause style was dropped.
+3. Code was frozen (commit 7d8392c) and round 2 was run live once.
+
+**Round 2 (fresh held-out, live, verifier-estimated, 8,907 credits):**
+
+| Arm | Values verified |
+|---|---|
+| A, raw Gradium | 61/78 (78.2 %) |
+| D, pipeline with repair | **77/78 (98.7 %)** |
+
+Paired bootstrap A→D: **+0.21 (CI 0.10, 0.31)**, n = 55 sentences.
+- The one pipeline failure: "$4,004,789.85" was transcribed as "$4,4,789.85" in all 3 attempts. STT drops the zero thousands group. It stays UNRESOLVED, which is honest.
+- Raw failures include "$4,004,789.85" → "$4,4,789.85", "13.0408" → "13,408", "46.2026" → "46 2026", "20:00" → "20,000", "06:00" → "six hours", and decimals with a comma inside ("611.5,423").
+- Two raw failures are **verifier gaps on raw forms**, not Gradium errors: "4.2 million U.S. dollars" and "2.3b dollars". These are not fixed yet (post-freeze), so they slightly *understate* raw Gradium.
+- The round-1 and round-2 sentence sets differ in mix: round 2 is 39 of 55 from Dograh, which has longer numbers. Round 1's A/D figures (93/98, 94/98) are therefore not directly comparable.
+
+**Memory leak found and contained.**
+- Measured in the notebook: kernel memory grew from 43 MB to 369 MB over 23 live sentences (≈ 14 MB per sentence) against a 1 GiB container limit. This caused the earlier "RunError … session reset" crashes.
+- Python holds only about 9 MB of it, and `malloc_trim` frees nothing, so the leak is native (HTTP/SSL layer).
+- `run_hard` now runs each sentence in a forked child process. Over the last 2 sentences kernel memory stayed flat (363 → 365 MB).
+
+**Mutation testing per spoken style** (all English sentences of the three sets): WORDS 0/20,391, SPELLED 0/20,384, DIGITS 0/19,440 mutations certified; 0 clean false alarms in each. 200 tests pass.
+
+**Credits:** about 35,600 used of the 36,000 cap.

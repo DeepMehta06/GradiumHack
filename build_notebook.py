@@ -206,46 +206,65 @@ HARD_LOG = "runs/hard_live.jsonl"
 HCFG = DocumentConfig(default_currency="USD")
 
 
+def _hard_one(client, src, rid, cat, text, log):
+    """Read one sentence in both arms and append its row to the log."""
+    doc = extract(text, HCFG)
+    ents = [e for e in doc.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.type != EntityType.NAME]
+    rec = Record(rid.replace(":", "_"), "heldout", cat, text, HCFG,
+                 [GoldEntity(e.role, e.type, e.canonical, e.surface, e.critical, e.span) for e in ents])
+    arms = run_arms([rec], client, "dev", "artifacts/hard/" + rec.id, arms=("A", "C", "D"))
+    row = {"id": rid, "src": src, "category": cat, "text": text, "arms": {}}
+    for a, items in arms.items():
+        _r, rep = items[0]
+        att = [t for o in rep.outcomes for t in o.attempts if t.selected]
+        row["arms"][a] = {"rows": entity_outcomes(rec, rep), "credits": rep.credits,
+                          "heard": " | ".join(t.transcript for t in att), "sessions": [(t.tts_session, t.stt_session) for t in att]}
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(_json.dumps(row, ensure_ascii=False, default=str) + "\\n")
+
+
 def run_hard(client, cap=HARD_CAP, time_limit=230, hard_set=None, log=None):
-    """Resumable: finished sentences are kept in the log. Each call stops before the notebook's 5-minute cell limit."""
+    """Resumable: finished sentences are kept in the log. Each call stops before the notebook's 5-minute cell limit.
+
+    Each sentence runs in a short-lived forked child process: memory used by the HTTP/audio layer grows by ~14 MB per sentence in
+    this notebook (measured: 43 MB -> 369 MB over 23 sentences, 1 GiB limit), and only a process exit returns it."""
+    import multiprocessing as _mp, time as _time
     hard_set, log = hard_set or HARD_SET, log or HARD_LOG
-    import time as _time
+    ctx = _mp.get_context("fork") if "fork" in _mp.get_all_start_methods() else None
     t0 = _time.time()
-    done = {}
-    if _os.path.exists(log):
-        for line in open(log, encoding="utf-8"):
-            r = _json.loads(line); done[r["id"]] = r
-    before = sum(a["credits"] for r in done.values() for a in r["arms"].values())
-    start = client.ledger.spent()
+
+    def load():
+        d = {}
+        if _os.path.exists(log):
+            for line in open(log, encoding="utf-8"):
+                r = _json.loads(line); d[r["id"]] = r
+        return d
+    done = load()
     for src, rid, cat, text in hard_set:
         if rid in done:
             continue
-        if before + client.ledger.spent() - start > cap - 400:
+        if sum(a["credits"] for r in done.values() for a in r["arms"].values()) > cap - 400:
             print("credit limit for this section reached"); break
         if time_limit == 0 or _time.time() - t0 > time_limit:
             if time_limit:
                 print(f"{len(done)}/{len(hard_set)} done; time budget for this cell used, the next cell continues")
             break
-        doc = extract(text, HCFG)
-        ents = [e for e in doc.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.type != EntityType.NAME]
-        rec = Record(rid.replace(":", "_"), "heldout", cat, text, HCFG,
-                     [GoldEntity(e.role, e.type, e.canonical, e.surface, e.critical, e.span) for e in ents])
         try:
-            arms = run_arms([rec], client, "dev", "artifacts/hard/" + rec.id, arms=("A", "C", "D"))
+            if ctx is not None:
+                p = ctx.Process(target=_hard_one, args=(client, src, rid, cat, text, log))
+                p.start(); p.join()
+                if p.exitcode != 0:
+                    raise RuntimeError(f"worker exit code {p.exitcode}")
+            else:
+                _hard_one(client, src, rid, cat, text, log)
         except Exception as exc:
             print("stopped:", rid, type(exc).__name__, exc); break
-        row = {"id": rid, "src": src, "category": cat, "text": text, "arms": {}}
-        for a, items in arms.items():
-            _r, rep = items[0]
-            att = [t for o in rep.outcomes for t in o.attempts if t.selected]
-            row["arms"][a] = {"rows": entity_outcomes(rec, rep), "credits": rep.credits,
-                              "heard": " | ".join(t.transcript for t in att), "sessions": [(t.tts_session, t.stt_session) for t in att]}
-        with open(log, "a", encoding="utf-8") as f:
-            f.write(_json.dumps(row, ensure_ascii=False, default=str) + "\\n")
-        done[rid] = row
-        for _items in arms.values():
-            release_audio(_items[0][1])
-        print(f"{len(done):>2}/{len(hard_set)} {cat:<24} A {_passes(row, 'A')}  D {_passes(row, 'D')}  credits {before + client.ledger.spent() - start}")
+        done = load()
+        if rid not in done:
+            print("stopped:", rid, "no result written"); break
+        row = done[rid]
+        spent = sum(a["credits"] for r in done.values() for a in r["arms"].values())
+        print(f"{len(done):>2}/{len(hard_set)} {cat:<24} A {_passes(row, 'A')}  D {_passes(row, 'D')}  credits {spent}")
     return [done[r[1]] for r in hard_set if r[1] in done]
 
 
@@ -296,7 +315,7 @@ def hard_section2():
     with open("benchdata/hard_live_selection_r2.json", encoding="utf-8") as f:
         sel = json.load(f)
     rows = ",\n".join("    " + json.dumps([s["src"].split("/")[0], s["id"], s["category"], s["text"]], ensure_ascii=False) for s in sel)
-    define = "HARD_SET2 = [\n" + rows + "\n]\nHARD_LOG2 = \"runs/hard_live_r2.jsonl\"\nHARD_CAP2 = 9000"
+    define = "HARD_SET2 = [\n" + rows + "\n]\nHARD_LOG2 = \"runs/hard_live_r2.jsonl\"\nHARD_CAP2 = 9500"
     run = ("# Continue round 2 (stops itself before the 5-minute cell limit; does nothing once all sentences are done)\n"
            "hard_results2 = run_hard(client, cap=HARD_CAP2, hard_set=HARD_SET2, log=HARD_LOG2)")
     return ([("markdown", HARD2_MD), ("code", define)] + [("code", run)] * 4

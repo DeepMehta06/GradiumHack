@@ -57,6 +57,12 @@ Severity: **S1** silent wrong value or wrong claim of verification; **S2** false
 | B-45 | S2 | live passages (bk-001) | "dep Nov 20, six fifteen a.m." was transcribed "November 26.15 a.m." in every attempt | repair style CUE_WORDS: "at six fifteen a.m." |
 | B-46 | S3 | notebook runtime | the platform stops cells after 5 min, and a long session can end with a RunError that resets it | resumable 230 s run cells; live runners release audio after saving |
 
+| B-47 | S2 | live dev probe | long decimals in WORDS, SPELLED or DIGITS each failed on different numbers (STT wrote 51.342.5, 935.4-90912, 88.7,120); the pause style failed 8/9 | number repair styles WORDS -> SPELLED -> DIGITS; DIGITS only for decimals; repair never re-speaks identical words |
+| B-48 | S2 | live dev probe | STT digit formatting inside a decimal ("51.342.5", "935.4-90912") counted as MISMATCH | read in order and sent to review (STT_MALFORMED_NUMBER); dotted dates excluded |
+| B-49 | S2 | mutation test per style | "degrees S, one zero four" joined into S104; "180°C" into 180C; "PIN 7719" into PIN7719; "500mm, 21" and "30 km/h" joined; 13.0408 / 88.7120 skipped as version-like | compass-letter, symbol-glue, label-caps, unit-suffix rules; only 2-digit version-like fractions are skipped |
+| B-50 | S2 | round-2 mock (raw text) | "$2.3B", "two point three billion", "1.5 million units" and "at 404 Walnut Pl" failed on correct text | magnitude suffix and spoken decimal + scale; scale words fold into bare numbers; no clock time before a capitalised name |
+| B-51 | S3 | notebook | native memory leak of ~14 MB per live sentence (1 GiB limit) reset the kernel during long runs | one forked child process per hard sentence; memory stays flat |
+
 ## Open limitations (documented, not fixed)
 
 | ID | Sev | Description | Evidence |
@@ -73,3 +79,5 @@ Severity: **S1** silent wrong value or wrong claim of verification; **S2** false
 | L-08 | — | Dograh labels are automatic and noisy; agreement tables are leads, audited by reading text only | doc 20 |
 | L-11 | S2 | Phone numbers read as group cardinals ("five hundred three, eight hundred four, …") are flagged; reassembling them would need the expected value | Nova-3, ~30 phone records |
 | L-12 | S2 | 3-digit STT time runs ("at 704") and colloquial pairs go to human review even when the audio was right | Whisper: 11 time records; Nova-3: 32 unit records |
+| L-13 | S2 | Raw forms '4.2 million U.S. dollars' and '2.3b dollars' are not parsed as money (found in round 2, after the freeze) | round-2 raw arm, 2 values |
+| L-14 | S2 | STT dropping a zero thousands group ('$4,4,789.85' for $4,004,789.85) cannot be recovered answer-blind | round-2 pipeline arm, 1 value |
