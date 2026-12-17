@@ -1,7 +1,8 @@
 """Pre-registered selection of the live hard-sentence test set (held-out split only, chosen before any live run).
 
 Rule: English rows of the held-out split; per category, rank by number of checkable entities (desc), then id; take the top K.
-Gradium hard sentences: K=3 per category. Dograh (unique texts): K=2 per covered category.
+Gradium hard sentences: K=3 per category. Dograh (unique texts): K=2 per covered category (round 1), K=4 (round 2).
+Round 2 (python select_hard_live.py out.json 2) excludes every round-1 text; it was fixed before the 17 Dec style probe.
 """
 import json
 import os
@@ -30,15 +31,15 @@ def cost(text):
     return att(len(text)), att(len(spoken))
 
 
-def pick(rows, k, key_id):
+def pick(rows, k, key_id, skip=0, exclude=frozenset()):
     by = defaultdict(list)
     for r in rows:
         doc, ents = checkable(r["text"])
-        if ents:
+        if ents and r["text"] not in exclude:
             by[r["category"]].append((-len(ents), r[key_id], r))
     out = []
     for cat in sorted(by):
-        out += [r for _n, _i, r in sorted(by[cat], key=lambda t: (t[0], t[1]))[:k]]
+        out += [r for _n, _i, r in sorted(by[cat], key=lambda t: (t[0], t[1]))[skip:skip + k]]
     return out
 
 
@@ -49,8 +50,15 @@ for r in dograh_all:
     uniq.setdefault(r["text"], r)
 dograh = list(uniq.values())
 
-sel = [{"src": "gradium/tts-hard-sentences-202610", "id": r["id"], "category": r["category"], "text": r["text"]} for r in pick(hard, 3, "id")]
-sel += [{"src": "DograhAI-hq/tts-verbalization-audio", "id": r["id"].split("/")[-1], "category": r["category"], "text": r["text"]} for r in pick(dograh, 2, "id")]
+# round 2 (17 Dec, pre-registered before the style probe): the next sentences under the same ranking, excluding every text of round 1
+ROUND = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+used = frozenset()
+if ROUND == 2:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "benchdata", "hard_live_selection.json"), encoding="utf-8") as f:
+        used = frozenset(s["text"] for s in json.load(f))
+sel = [{"src": "gradium/tts-hard-sentences-202610", "id": r["id"], "category": r["category"], "text": r["text"]} for r in pick(hard, 3, "id", 0, used)]
+sel += [{"src": "DograhAI-hq/tts-verbalization-audio", "id": r["id"].split("/")[-1], "category": r["category"], "text": r["text"]}
+        for r in pick(dograh, 2 if ROUND == 1 else 4, "id", 0, used)]
 # a Dograh text must not duplicate a hard-sentence text
 seen, final = set(), []
 for s in sel:

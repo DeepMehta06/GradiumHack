@@ -1,0 +1,332 @@
+[
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_57a27aa0:EN",
+"category": "currency",
+"text": "The budget is US$4.2 million."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_67565e72:EN",
+"category": "currency",
+"text": "Rent is €950 a month."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_a7314bb6:EN",
+"category": "currency",
+"text": "Revenue hit $2.3B in the quarter."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_127a2a72:EN",
+"category": "math_symbols",
+"text": "Enter a value ≥ 18."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_a12de564:EN",
+"category": "mixed_fields",
+"text": "The 2019-2023 total is €3.5 million."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_b050c7fc:EN",
+"category": "mixed_fields",
+"text": "Your PIN is 4471 and your ID is MB-11-4820."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_ded8f6fb:EN",
+"category": "order_numbers",
+"text": "Order 7741890 was refunded today."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_eea23dc1:EN",
+"category": "order_numbers",
+"text": "Reference 5500-2317-98 is still open."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_ee17a178:EN",
+"category": "phones",
+"text": "Dial +44 20 7946 0018 from abroad."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_e03cf440:EN",
+"category": "quantities",
+"text": "The pack contains 24 bottles."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_e4069776:EN",
+"category": "quantities",
+"text": "The class has 28 students."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_ecd5d173:EN",
+"category": "quantities",
+"text": "The bus carries 55 passengers."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_b4b3ea1b:EN",
+"category": "temperature",
+"text": "Mars averages about -63°C."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_7750a095:EN",
+"category": "times",
+"text": "We close at 18:45 on Saturdays."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_a6929bce:EN",
+"category": "times",
+"text": "Your table is reserved for 20:00."
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_bbac67ed:EN",
+"category": "times",
+"text": "The alarm is set for 06:00."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-019",
+"category": "Address",
+"text": "The new clinic opened at 7218 Wexley Pl, Unit 193 last autumn."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-021",
+"category": "Address",
+"text": "Deliveries should be sent to 6082 Willow Pl, Ste 91 during the week."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-027",
+"category": "Address",
+"text": "The property at 404 Walnut Pl, Unit 140 has been empty for months."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-039",
+"category": "Address",
+"text": "The new clinic opened at 6869 Harper Rd, Ste 320 last autumn."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-016",
+"category": "Cardinal",
+"text": "The survey collected 866,025 responses in total."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-017",
+"category": "Cardinal",
+"text": "The library holds 8,231 volumes in its archive."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-020",
+"category": "Cardinal",
+"text": "The stadium seats 3,700 people on a full night."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-023",
+"category": "Cardinal",
+"text": "Roughly 160,755,331 visitors came through the gates."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-011",
+"category": "Currency",
+"text": "They raised $4,004,789.85 for the local hospital fund."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-012",
+"category": "Currency",
+"text": "The repair will cost $227.93 according to the estimate."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-027",
+"category": "Currency",
+"text": "The repair will cost $988 according to the estimate."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-030",
+"category": "Currency",
+"text": "The final invoice came to $222.70 including tax."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-014",
+"category": "Date",
+"text": "Construction is due to finish on 10/29/1954."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-016",
+"category": "Date",
+"text": "Her birthday falls on 1967-07-17 this year."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-018",
+"category": "Date",
+"text": "The museum reopened on 1984-02-26 after the renovation."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-023",
+"category": "Date",
+"text": "The museum reopened on 2004-03-22 after the renovation."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-009",
+"category": "Decimal",
+"text": "The final ratio works out to 611.5423 exactly."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-032",
+"category": "Decimal",
+"text": "The gauge settled at 253.9518 after an hour."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-036",
+"category": "Decimal",
+"text": "The average came out to 341.173686 across the sample."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-002",
+"category": "Geographic Coordinates",
+"text": "Set the marker to 13.0408° S, 104.4992° W before you leave the dock."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-020",
+"category": "Geographic Coordinates",
+"text": "The station sits at 12.7659° N, 117.0631° W on the survey map."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-036",
+"category": "Geographic Coordinates",
+"text": "The wreck was located at 46.2026° N, 56.9723° E by the search team."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-037",
+"category": "Geographic Coordinates",
+"text": "Set the marker to 30.0926° N, 97.8892° W before you leave the dock."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-028",
+"category": "Mathematical Expression",
+"text": "Check that 435 - 2 = 433 before moving to the next step."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-033",
+"category": "Mathematical Expression",
+"text": "Check that 134 + 335 = 469 before moving to the next step."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-038",
+"category": "Mathematical Expression",
+"text": "Check that 524 - 32 = 492 before moving to the next step."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-006",
+"category": "Mathematical Expression",
+"text": "On the whiteboard she wrote 50% of 620 = 310 and underlined it."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-003",
+"category": "Phone Number",
+"text": "The support line is (617) 532-9850 for urgent problems."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-006",
+"category": "Phone Number",
+"text": "Her office number is (404) 961-3175 if you need to call."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-011",
+"category": "Phone Number",
+"text": "Her office number is 415-733-9533 if you need to call."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-019",
+"category": "Phone Number",
+"text": "Call (702) 201-3408 to confirm the appointment."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-005",
+"category": "Time",
+"text": "The train to the coast departs at 4:57 every weekday."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-006",
+"category": "Time",
+"text": "We should meet in the lobby at 16:06 tomorrow."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-015",
+"category": "Time",
+"text": "The train to the coast departs at 6 PM every weekday."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-016",
+"category": "Time",
+"text": "We should meet in the lobby at 5 PM tomorrow."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-017",
+"category": "Unit",
+"text": "The recipe calls for 60 miles of cold water."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-023",
+"category": "Unit",
+"text": "The prescription is 261 liters taken twice daily."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-025",
+"category": "Unit",
+"text": "The package weighs 8417 km on the postal scale."
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-029",
+"category": "Unit",
+"text": "The ceiling clears 5 ft above the floor."
+}
+]
