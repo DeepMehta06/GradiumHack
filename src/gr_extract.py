@@ -489,7 +489,7 @@ class Extractor:
             if "." in seps and (len(seps) < 2 or len(set(seps)) > 1):
                 continue  # '935.490912' is a decimal, not a phone number; dotted phones use dots throughout (415.555.0132)
             a, z = m.start(), m.end()
-            if not free(a, z) or re.search(r"\b[A-Z]{1,3}\s?$", line[:a]) or re.search(r"isbn(?:-?1[03])?[\s:-]*$", line[:a], re.I) or re.match(r"\s?[A-Z]{1,3}\b", line[z:]):
+            if not free(a, z) or re.search(r"\b[A-Z]{1,3}\s?$|\b(?=\w*[A-Z])(?=\w*\d)\w+\s$", line[:a]) or re.search(r"isbn(?:-?1[03])?[\s:-]*$", line[:a], re.I) or re.match(r"\s?[A-Z]{1,3}\b", line[z:]):
                 continue
             take(a, z)
             self._new(EntityType.IDENT, (base + a, base + z), m.group(0), Ident(digits), b, crit=True, role="phone",

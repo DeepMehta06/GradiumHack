@@ -178,3 +178,45 @@ The live runs found three defects; all were fixed and re-run (B-35 to B-37):
 - F3: 01/08/2027 (DMY) heard as "January 8th, 2027".
 
 **Not run:** the arm comparison (cell 51), to keep within the 10K credit cap. Total spent in this session: 7,867 credits. Session IDs are in the saved notebook outputs.
+
+## 10. Held-out live test, mutation testing and Save & Run All safety (17 Dec 2026, notebook Version 2)
+
+**Held-out hard sentences, live (frozen code, one run, verifier-estimated, 8,844 credits).**
+- Data: 65 English sentences: 44 from `gradium/tts-hard-sentences-202610` and 21 Dograh texts.
+- Split: the held-out split, never used for tuning.
+- Selection rule (`select_hard_live.py`, `benchdata/hard_live_selection.json`), fixed before any live call: per category, the most checkable values first, ties broken by id.
+
+| Arm | Values verified |
+|---|---|
+| A, raw Gradium | 93/98 (94.9 %) |
+| D, pipeline with repair | 94/98 (95.9 %) |
+
+The paired bootstrap A→D is +0.01 (CI −0.02, +0.05): no detectable difference on sentences this short. Raw Gradium already reads most of them correctly.
+
+Flagged raw readings:
+1. "10 ± 1": heard "plus or minus 1". This was a verifier false alarm, fixed afterwards (B-38).
+2. "AB-22": heard "A, B-2, 2". Fixed by the pipeline.
+3. "Deadline: 17:00": heard "deadline 1700". Fixed by the pipeline.
+4. Two coordinates where **Gradium STT put a comma inside the decimal**: "77.1169" heard as "77.1,169", "12.2875" heard as "12.200,875". The pipeline could not repair these, because the defect is in the transcript formatting.
+
+The pipeline arm also failed on "9 a.m.": our verbalization "a m" was heard as "a minute" (B-39).
+
+**Post-hoc replay** of the saved transcripts with the fixed verifier (zero credits; reported separately, not a frozen result): A 94/98, D 95/98.
+
+**Mutation testing** (`mutation_test.py`, zero credits). Every English sentence of the three sets was used, 4,769 speakable values in all. Each number word in the verifier's own spoken text was replaced in turn (digit, tens, scale, point, minus, plus, equals, debit/credit swaps): 20,292 mutations.
+- First run (after fixing the test harness): 9 silent wrong values. These were a dropped "point" before a zero, "+44" heard as "minus four four", and a dropped "equals" with "is" elsewhere in the sentence.
+- Same run: 14 clean false alarms. These came from ambiguous dates competing for binding, a phone number after "at" read as a clock time, a UPS code mistaken for a phone number, and a year after "at" read as a time.
+- **After the fixes (B-40 to B-44): 0/20,292 mutations certified and 0/4,769 clean false alarms.** The other mutations: 20,043 MISMATCH, 249 sent to human review.
+
+**Notebook runtime limits found:**
+- TensorTonic stops any cell after **5 minutes**.
+- A long session can also end with "RunError: the cell ended without reporting how it finished". The session was in fact reset.
+
+What was done about them:
+- The hard-sentence section is split into resumable cells, each stopping at 230 s.
+- The live runners release audio from memory once it is saved to disk.
+- Measured in a fresh session: passages 120 s, arm comparison 112 s.
+
+**Arm comparison (dev records, live, fresh session):** A raw 17/22 (77.3 %): 2 day-first dates, 2 lost Dr/Cr directions, 1 Indian-grouped amount. C verbalized 22/22. D 22/22. A→C +0.23 (CI 0.13, 0.50), n = 3 records.
+
+**Passages re-run with the new code:** inv-001, inv-002 and mixed-001 pass every critical value. bk-001 had "dep Nov 20, six fifteen a.m." transcribed as "November 26.15 a.m."; a new repair style (B-45) puts "at" before the time. Credits for the whole project so far: about 24,000 of the 25,000 cap.

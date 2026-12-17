@@ -129,5 +129,37 @@ class TestLiveGradiumTranscripts(unittest.TestCase):
         self.assertEqual([o.values for o in parse_spoken("R 245 p.m.") if o.type == T.TIME][0][0].hour, 14)
 
 
+class TestHeldOutLiveAndMutation(unittest.TestCase):
+    """Defects found on 17 Dec 2026 by the live held-out hard-sentence run and by mutation_test.py."""
+
+    def test_plus_or_minus_is_not_a_negative_sign(self):
+        self.assertEqual(statuses("The limit is 10 ± 1 seconds.", "The limit is 10 plus or minus 1 seconds."), ["VERIFIED", "VERIFIED"])
+
+    def test_stt_comma_inside_decimal_goes_to_review(self):
+        out = judge("The reading was 77.1169° S, 48.4733° E at dawn.", "The reading was 77.1,169 degrees S, 48.4733 degrees E at dawn.")
+        self.assertEqual(out[0][1:], ("NEEDS_HUMAN_REVIEW", ["STT_MALFORMED_NUMBER"]))
+
+    def test_meridiem_is_spoken_as_written(self):
+        e = extract("The store opens at 9 a.m. sharp.", USD).entities[0]
+        self.assertEqual(verbalize(e, None, USD).text, "nine o'clock a.m.")
+
+    def test_cue_word_time_style_for_repair(self):
+        t = "Flight AX 2174 SFO→JFK dep Nov 20 06:15, arr 14:45, seat 14C."
+        e = extract(t, USD).entities[0]
+        self.assertEqual(verbalize(e, "CUE_WORDS", USD).text, "at six fifteen a.m.")
+        e2 = extract("Meet at 08:30 today.", USD).entities[0]
+        self.assertEqual(verbalize(e2, "CUE_WORDS", USD).text, "eight thirty a.m.")
+
+    def test_mutation_dropped_point_is_caught(self):
+        self.assertEqual(statuses("Upgrade to 1.0 now.", "upgrade to one zero now"), ["MISMATCH"])
+
+    def test_mutation_phone_sign_is_checked(self):
+        self.assertEqual(judge("Call +44 20 7946 0018.", "call minus four four, two zero, seven nine four six, zero zero one eight")[0][2], ["SIGN_WRONG"])
+
+    def test_mutation_dropped_equals_is_caught_even_with_is_elsewhere(self):
+        out = judge("The answer is that 7 − 3 = 4.", "the answer is that seven minus three four")
+        self.assertIn(("=", "MISMATCH", ["OPERATOR_NOT_HEARD"]), out)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,16 @@ Severity: **S1** silent wrong value or wrong claim of verification; **S2** false
 | B-36 | S2 | live notebook (bk-001) | "50 lb" heard as "50 pounds" (GBP) competed with the USD fare → BINDING_AMBIGUOUS | a different spoken currency counts against binding to a money field; every unlabelled entity gets lead-word labels |
 | B-37 | S2 | live notebook (mixed-001) | lead words ("Toyota Camry") were matched anywhere in the 6-word context, so 4.93 and PIN 7719 claimed each other | lead-word labels count only when they immediately precede the value; "R 245 p.m." (digit run + meridiem) is read as a time |
 
+| B-38 | S2 | live held-out (math) | "plus or minus 1" was parsed as -1 → SIGN_LOST on correct speech | "plus or minus" is never a sign |
+| B-39 | S2 | live held-out (times) | our verbalization "a m" was heard as "a minute" (as "p m" was earlier heard as "pence meters") | meridiem spoken as written: "a.m." / "p.m." |
+| B-40 | **S1** | mutation test | "one point zero" mutated to "one zero" was VERIFIED as 1.0 | "one zero" / "two oh" is a digit sequence (10, 20) |
+| B-41 | **S1** | mutation test | "+44 …" heard as "minus four four …" was VERIFIED (phone numbers compare digits only) | SIGN_WRONG when a "+" number is heard with "minus" |
+| B-42 | **S1** | mutation test | a dropped "equals" passed because "is" / "makes" / "gives" elsewhere counted as "=" | only "equals" / "equal" / "equalling" satisfy "=" |
+| B-43 | S2 | live held-out (coordinates) | Gradium STT wrote "77.1,169" → MISSING | a comma inside a decimal is read in order and sent to review (STT_MALFORMED_NUMBER) |
+| B-44 | S2 | mutation test (clean) | 14 false alarms: an unchecked ambiguous date competing for binding; a phone after "at" read as a clock time; a UPS code taken as a phone; "at nineteen forty-nine" read as a time | ambiguous fields absorb their own observation; a time never runs on past a comma into digits; no phone number right after an alphanumeric code; no year reading after a time cue |
+| B-45 | S2 | live passages (bk-001) | "dep Nov 20, six fifteen a.m." was transcribed "November 26.15 a.m." in every attempt | repair style CUE_WORDS: "at six fifteen a.m." |
+| B-46 | S3 | notebook runtime | the platform stops cells after 5 min, and a long session can end with a RunError that resets it | resumable 230 s run cells; live runners release audio after saving |
+
 ## Open limitations (documented, not fixed)
 
 | ID | Sev | Description | Evidence |

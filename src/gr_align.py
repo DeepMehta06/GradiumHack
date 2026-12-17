@@ -140,9 +140,11 @@ class Aligner:
         short_ids = {e.id for e in too_short}
         checkable = [e for e in expected if e.type not in NON_MACHINE and e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.id not in short_ids]
         n, m = len(checkable), len(observed)
+        absorbed = self._absorb_ambiguous(expected, observed)
         e_rank, e_cnt = _ranks([e.type for e in checkable])
-        o_rank, o_cnt = _ranks([o.type for o in observed])
-        S = [[self._pair_score(checkable[i], observed[j], e_rank[i], e_cnt[checkable[i].type], o_rank[j], o_cnt[observed[j].type]) for j in range(m)] for i in range(n)]
+        o_rank, o_cnt = _ranks([o.type if j not in absorbed else None for j, o in enumerate(observed)])
+        S = [[None if j in absorbed else self._pair_score(checkable[i], observed[j], e_rank[i], e_cnt[checkable[i].type], o_rank[j], o_cnt[observed[j].type])
+              for j in range(m)] for i in range(n)]
         NEG = -1e9
         dp = [[0.0] * (m + 1) for _ in range(n + 1)]
         bt = [[None] * (m + 1) for _ in range(n + 1)]
@@ -195,8 +197,27 @@ class Aligner:
                 out.append(EntityResult(e.id, Status.UNVERIFIABLE, ["NAME_CHECK_PENDING"], e.canonical, [], None, []))
             else:
                 out.append(EntityResult(e.id, Status.AMBIGUOUS, ["INPUT_AMBIGUOUS"], e.canonical, [], None, list(e.interp_evidence)))
-        unexpected = [j for j in range(m) if j not in bound_obs]
+        unexpected = [j for j in range(m) if j not in bound_obs and j not in absorbed]
         return AlignmentResult(out, unexpected, swap_flags, observed)
+
+    @staticmethod
+    def _absorb_ambiguous(expected, observed) -> set:
+        """An unchecked ambiguous field (e.g. '09/10/2025' with no date order) is still spoken; its observation is set aside so it
+        cannot compete with checked fields. Only an exact match to one of its candidate readings is absorbed, one per field, in order;
+        a misread checked value that happens to equal such a candidate can only become MISSING, never a pass."""
+        out, start = set(), 0
+        for e in expected:
+            if e.interp != Interp.AMBIGUOUS or not e.candidates:
+                continue
+            for j in range(start, len(observed)):
+                o = observed[j]
+                if j in out or o.type not in COMPAT.get(e.type, ()):
+                    continue
+                if any(compare(c, v) in ([], ["CURRENCY_NOT_SPOKEN"]) for c in e.candidates for v in o.values):
+                    out.add(j)
+                    start = j + 1
+                    break
+        return out
 
     def _swap_check(self, checkable, observed, pairs) -> list:
         flags = []
@@ -247,6 +268,8 @@ class Aligner:
         cands = [(self_codes, v) for v in o.values for self_codes in [_coerce_compare(e, v)]]
         cands.sort(key=lambda t: len(t[0]))
         codes, val = cands[0]
+        if e.type == EntityType.IDENT and e.surface.lstrip().startswith("+") and o.context[-1:] in (["minus"], ["negative"]):
+            codes = codes + ["SIGN_WRONG"]  # '+44 ...' heard as 'minus four four ...'
         evid = []
         belongs = False
         for ex_other in checkable:
@@ -267,6 +290,9 @@ class Aligner:
                                 evid + [f"transcript wrote '{o.raw}' after a time cue; 'seven oh four' and 'seven hundred four' transcribe alike"])
         if not codes and len(o.values) > 1:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["OBSERVED_AMBIGUOUS"], e.canonical, list(o.values), binding, evid)
+        if not codes and "malformed_grouping" in o.flags:
+            return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["STT_MALFORMED_NUMBER"], e.canonical, [val], binding,
+                                evid + [f"transcript wrote '{o.raw or val}' with grouping that no number has"])
         if codes:
             if belongs:
                 codes = codes + ["VALUE_BELONGS_TO_OTHER_ENTITY"]
@@ -279,7 +305,7 @@ def _tokens(s: str) -> list:
 
 
 OPERATOR_SYNONYMS = {"plus": {"plus", "add", "added"}, "minus": {"minus", "subtract", "subtracted", "less"},
-                     "equals": {"equals", "equal", "is", "makes", "gives"}, "times": {"times", "multiplied", "x", "into"},
+                     "equals": {"equals", "equal", "equalling"}, "times": {"times", "multiplied", "x", "into"},
                      "divided by": {"divided", "over"}}
 _OP_SPOKEN = {"+": "plus", "=": "equals", "×": "times", "÷": "divided", "−": "minus", "-": "minus"}
 _OP_SYMBOLS_RE = re.compile(r"[+=×÷−]|(?<=\d)\s*-\s*(?=\d)|(?<=\s)-(?=\s)")

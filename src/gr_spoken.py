@@ -33,6 +33,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
 |(?P<phone>(?:\+\d{1,3}[ .-]?)?\(\d{2,5}\)[ .-]?\d{2,8}(?:[ .-]\d{2,8}){0,3}(?![\w-]))
+|(?P<commadec>\d+\.\d{1,3},\d{3}(?![\d,]))
 |(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
@@ -138,6 +139,18 @@ class _Parser:
                 if nx is not None and self.free(j + 1) and (nx.kind == "num" or (nx.kind == "word" and nx.low in WORD_NUMS)):
                     j += 1
                     continue
+                break
+            if k.kind == "commadec":
+                # Gradium STT wrote '77.1,169' for 'seventy-seven point one one six nine': a comma inside the decimal part is never
+                # valid grouping, so the digits are read in order and the value is sent to human review, never certified
+                if seen:
+                    break
+                cur = Decimal(k.text.replace(",", ""))
+                self._alts = [cur]
+                places = _dec_places(k.text.replace(",", ""))
+                flags.add("malformed_grouping")
+                seen = True
+                j += 1
                 break
             if k.kind == "badnum":
                 if seen:
@@ -406,6 +419,8 @@ class _Parser:
         nxt = self.tk(end)
         if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm", "o'clock", "oclock"):
             return False
+        if nxt is not None and nxt.kind == "punct" and nxt.text == ",":
+            nxt = self.tk(end + 1)  # 'at seven zero two, four two zero, ...' is a phone number, not 7:02
         if nxt is not None and (nxt.kind == "num" or (nxt.kind == "word" and (nxt.low in WORD_NUMS or nxt.low in ("oh", "point")))):
             return False
         if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low == "percent"):
@@ -625,7 +640,7 @@ class _Parser:
                 i += 1
                 continue
             k = self.t[i]
-            starts_number = k.kind in ("num", "badnum") or (k.kind == "word" and (k.low in WORD_NUMS or k.low in SCALES))
+            starts_number = k.kind in ("num", "badnum", "commadec") or (k.kind == "word" and (k.low in WORD_NUMS or k.low in SCALES))
             sym_before = k.kind == "sym" and k.text in CURRENCY_SYMS
             cur_before = k.kind == "word" and k.low in CURRENCY_WORDS
             if not (starts_number or sym_before or cur_before):
@@ -667,7 +682,7 @@ class _Parser:
                     while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS) and not (self.is_word(q + 1, SCALES)):
                         digs += str(DIGIT_WORDS[self.t[q].low])
                         q += 1
-                    if q >= e + 2:
+                    if q >= e + 2 or (q == e + 1 and self.t[e].low in ("zero", "oh", "o")):
                         value, e, special = Decimal(digs), q, True
                         nf = nf | {"digit_sequence"}
                 if not special and 1 <= value <= 99:
@@ -723,7 +738,8 @@ class _Parser:
                     flags.add("minor_unit")
             neg = False
             q = a - 1
-            binary = q >= 1 and ((self.t[q].kind == "word" and self.t[q].low == "minus") or (self.t[q].kind == "punct" and self.t[q].text == "-")) and (
+            binary = q >= 2 and self.t[q].low == "minus" and self.t[q - 1].low == "or" and self.t[q - 2].low == "plus"
+            binary = binary or q >= 1 and ((self.t[q].kind == "word" and self.t[q].low == "minus") or (self.t[q].kind == "punct" and self.t[q].text == "-")) and (
                 self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS or self.t[q - 1].low in SCALES)
             if q >= 0 and self.free(q) and not binary and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
                 neg = True

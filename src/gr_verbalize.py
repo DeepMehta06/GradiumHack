@@ -24,12 +24,14 @@ STYLES = {
     EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK"],
     EntityType.PERCENT: ["WORDS", "DIGITS_WORD"],
     EntityType.DATE: ["MONTH_ORDINAL", "DAY_OF_MONTH", "DIGITS_MONTH"],
-    EntityType.TIME: ["AMPM_WORDS", "DIGITS_AMPM"],
+    EntityType.TIME: ["AMPM_WORDS", "DIGITS_AMPM", "CUE_WORDS"],
     EntityType.IDENT: ["CHAR_COMMAS", "CHAR_BREAKS", "CHAR_SPACED_DIGITS"],
     EntityType.NAME: ["AS_WRITTEN"],
     EntityType.ABBREV: ["EXPAND"],
     EntityType.NUMBER: ["WORDS", "DIGITS"],
 }
+
+_TIME_CUES = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
 
 
 def styles_for(etype: EntityType) -> list:
@@ -140,7 +142,7 @@ def _date_text(d: DateV, style: str) -> str:
 
 def _time_text(t: TimeV, style: str) -> str:
     h12 = t.hour % 12 or 12
-    mer = "p m" if t.hour >= 12 else "a m"
+    mer = "p.m." if t.hour >= 12 else "a.m."
     if style == "DIGITS_AMPM":
         return f"{h12}:{t.minute:02d} {mer}"
     mins = "" if t.minute == 0 else (" oh " + int_words_intl(t.minute) if t.minute < 10 else " " + int_words_intl(t.minute))
@@ -157,13 +159,13 @@ def _percent_text(p: Percent, style: str) -> str:
     return txt + " percent"
 
 
-def _number_text(n: Number, indian: bool, style: str) -> str:
+def _number_text(n: Number, indian: bool, style: str, after_time_cue: bool = False) -> str:
     sign = "minus " if n.value < 0 else ""
     ip, _, fp = str(abs(n.value)).partition(".")
     if style == "DIGITS":
         whole = _indian_digits(int(ip)) if indian else f"{int(ip):,}"
         return sign + whole + ("." + fp if fp else "")
-    if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS":
+    if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS" and not after_time_cue:
         return sign + year_words(int(ip))  # '2023' in prose is a year: 'twenty twenty-three', which the parser reads back exactly
     txt = int_words_indian(int(ip)) if indian else int_words_intl(int(ip))
     if fp:
@@ -183,6 +185,10 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
         text = _date_text(c, style)
     elif entity.type == EntityType.TIME:
         text = _time_text(c, style)
+        if style == "CUE_WORDS" and not any(l.startswith("^") and l.split()[-1] in _TIME_CUES for l in entity.role_labels):
+            # repair style: 'dep Nov 20, six fifteen a.m.' was transcribed as 'November 26.15 a.m.'; a leading cue keeps
+            # the time from fusing with a number spoken just before it
+            text = "at " + text
     elif entity.type == EntityType.IDENT and entity.role == "phone" and style != "CHAR_SPACED_DIGITS":
         sep = ", " if style != "CHAR_BREAKS" else ' <break time="0.3s" /> '
         text = sep.join(digits_words(g) for g in re.findall(r"\d+", entity.surface))  # keep the written grouping: 415, 555, 0132
@@ -195,7 +201,9 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
     elif entity.type == EntityType.ABBREV:
         text = c.value
     elif entity.type == EntityType.NUMBER:
-        text = _number_text(c, _indian(entity, cfg), style)
+        # 'at nineteen forty-nine' would be heard as a clock time, so a year-like number after a time cue is read as a cardinal
+        cue = any(l.startswith("^") and l.split()[-1] in _TIME_CUES for l in entity.role_labels)
+        text = _number_text(c, _indian(entity, cfg), style, cue)
     else:
         raise ValueError(entity.type)
     ok, val = self_check(entity, text)

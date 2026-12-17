@@ -180,9 +180,10 @@ Speaks each input exactly as written with default Gradium settings, transcribes 
     ("code", "found = findings(client)"),
     ("markdown", """## Known limits
 - Claims are verifier-estimated from an STT transcript; they are not human-audited.
-- Only dates, times, money, percentages and labelled identifiers are checked. Bare numbers, phone numbers, units and ISBNs are listed as 'not checked'.
+- Checked: dates, times, money, percentages, labelled identifiers, phone numbers, bare numbers and arithmetic operators. Not checked, and listed per document: unit words, ordinals, fractions, ISBNs, URLs, versions, ranges, legal citations; names only pass when every token is heard.
 - Decimal-comma and foreign number formats abstain instead of being interpreted.
-- Gradium STT returns 24-hour times as digit runs (for example 1430), which the raw arms flag and the verbalized arms avoid.
+- Gradium STT writes 24-hour times as digit runs (for example 1700) and sometimes puts a comma inside a decimal (77.1,169); these are flagged or sent to review, never certified.
+- Colloquial pair readings ("fourteen ninety five dollars") and 3-digit time runs ("at 704") go to human review even when the audio may be right.
 - Non-English documents are only partly covered."""),
 ]
 
@@ -241,6 +242,8 @@ def run_hard(client, cap=HARD_CAP, time_limit=230):
         with open(HARD_LOG, "a", encoding="utf-8") as f:
             f.write(_json.dumps(row, ensure_ascii=False, default=str) + "\\n")
         done[rid] = row
+        for _items in arms.values():
+            release_audio(_items[0][1])
         print(f"{len(done):>2}/{len(HARD_SET)} {cat:<24} A {_passes(row, 'A')}  D {_passes(row, 'D')}  credits {before + client.ledger.spent() - start}")
     return [done[r[1]] for r in HARD_SET if r[1] in done]
 

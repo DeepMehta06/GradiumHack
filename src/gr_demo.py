@@ -34,6 +34,18 @@ def controls(n: int = 10) -> dict:
     return vc
 
 
+def release_audio(rep) -> None:
+    """Drop audio bytes from a finished report (every clip is already saved under its run_dir) so that one Save & Run All
+    session does not accumulate audio from every live section."""
+    import gc
+    rep.audio = b""
+    for o in rep.outcomes:
+        o.audio = b""
+        for a in o.attempts:
+            a.audio = b""
+    gc.collect()
+
+
 def bench(client, n: int = 3, phase: str = "dev", arms=("A", "C", "D"), run_dir: str = "artifacts/bench") -> dict:
     """Live arms on the first n dev records. A raw text, C verbalized (verify only), D verbalized + targeted repair."""
     recs = generate("dev", 60, 1001)[:n]
@@ -50,6 +62,9 @@ def bench(client, n: int = 3, phase: str = "dev", arms=("A", "C", "D"), run_dir:
         print("A -> C paired bootstrap:", bootstrap_diff(rows["A"], rows["C"]))
     print("account credits before/after:", before, after)
     print("NOTE: verifier-estimated statuses, not human-confirmed; small n.")
+    for items in out.values():
+        for _r, rep in items:
+            release_audio(rep)
     return out
 
 
@@ -236,4 +251,5 @@ def run_passages(client, passages: list, ids=("bk-001", "mixed-001", "inv-001", 
         if p["id"] in ids:
             out[p["id"]] = read_document(p["text"], cfg, client=client, phase=phase, verify=True, repair=True, run_dir="artifacts/passages/" + p["id"])
             summarize_report(p["id"], out[p["id"]])
+            release_audio(out[p["id"]])
     return out

@@ -892,6 +892,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
 |(?P<phone>(?:\+\d{1,3}[ .-]?)?\(\d{2,5}\)[ .-]?\d{2,8}(?:[ .-]\d{2,8}){0,3}(?![\w-]))
+|(?P<commadec>\d+\.\d{1,3},\d{3}(?![\d,]))
 |(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
@@ -998,6 +999,18 @@ class _Parser:
                 if nx is not None and self.free(j + 1) and (nx.kind == "num" or (nx.kind == "word" and nx.low in WORD_NUMS)):
                     j += 1
                     continue
+                break
+            if k.kind == "commadec":
+                # Gradium STT wrote '77.1,169' for 'seventy-seven point one one six nine': a comma inside the decimal part is never
+                # valid grouping, so the digits are read in order and the value is sent to human review, never certified
+                if seen:
+                    break
+                cur = Decimal(k.text.replace(",", ""))
+                self._alts = [cur]
+                places = _dec_places(k.text.replace(",", ""))
+                flags.add("malformed_grouping")
+                seen = True
+                j += 1
                 break
             if k.kind == "badnum":
                 if seen:
@@ -1266,6 +1279,8 @@ class _Parser:
         nxt = self.tk(end)
         if nxt is not None and nxt.kind == "word" and nxt.low in ("am", "pm", "o'clock", "oclock"):
             return False
+        if nxt is not None and nxt.kind == "punct" and nxt.text == ",":
+            nxt = self.tk(end + 1)  # 'at seven zero two, four two zero, ...' is a phone number, not 7:02
         if nxt is not None and (nxt.kind == "num" or (nxt.kind == "word" and (nxt.low in WORD_NUMS or nxt.low in ("oh", "point")))):
             return False
         if nxt is not None and nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS or nxt.low in CURRENCY_ADJ or nxt.low in MINOR_WORDS or nxt.low == "percent"):
@@ -1485,7 +1500,7 @@ class _Parser:
                 i += 1
                 continue
             k = self.t[i]
-            starts_number = k.kind in ("num", "badnum") or (k.kind == "word" and (k.low in WORD_NUMS or k.low in SCALES))
+            starts_number = k.kind in ("num", "badnum", "commadec") or (k.kind == "word" and (k.low in WORD_NUMS or k.low in SCALES))
             sym_before = k.kind == "sym" and k.text in CURRENCY_SYMS
             cur_before = k.kind == "word" and k.low in CURRENCY_WORDS
             if not (starts_number or sym_before or cur_before):
@@ -1527,7 +1542,7 @@ class _Parser:
                     while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS) and not (self.is_word(q + 1, SCALES)):
                         digs += str(DIGIT_WORDS[self.t[q].low])
                         q += 1
-                    if q >= e + 2:
+                    if q >= e + 2 or (q == e + 1 and self.t[e].low in ("zero", "oh", "o")):
                         value, e, special = Decimal(digs), q, True
                         nf = nf | {"digit_sequence"}
                 if not special and 1 <= value <= 99:
@@ -1583,7 +1598,8 @@ class _Parser:
                     flags.add("minor_unit")
             neg = False
             q = a - 1
-            binary = q >= 1 and ((self.t[q].kind == "word" and self.t[q].low == "minus") or (self.t[q].kind == "punct" and self.t[q].text == "-")) and (
+            binary = q >= 2 and self.t[q].low == "minus" and self.t[q - 1].low == "or" and self.t[q - 2].low == "plus"
+            binary = binary or q >= 1 and ((self.t[q].kind == "word" and self.t[q].low == "minus") or (self.t[q].kind == "punct" and self.t[q].text == "-")) and (
                 self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS or self.t[q - 1].low in SCALES)
             if q >= 0 and self.free(q) and not binary and ((self.t[q].kind == "word" and self.t[q].low in NEG_WORDS) or (self.t[q].kind == "punct" and self.t[q].text == "-" and not (q >= 1 and self.t[q - 1].kind in ("num", "word") and (self.t[q - 1].kind == "num" or self.t[q - 1].low in WORD_NUMS) and self.t[q].start == self.t[q - 1].start + len(self.t[q - 1].text)))):
                 neg = True
@@ -2249,7 +2265,7 @@ class Extractor:
             if "." in seps and (len(seps) < 2 or len(set(seps)) > 1):
                 continue  # '935.490912' is a decimal, not a phone number; dotted phones use dots throughout (415.555.0132)
             a, z = m.start(), m.end()
-            if not free(a, z) or re.search(r"\b[A-Z]{1,3}\s?$", line[:a]) or re.search(r"isbn(?:-?1[03])?[\s:-]*$", line[:a], re.I) or re.match(r"\s?[A-Z]{1,3}\b", line[z:]):
+            if not free(a, z) or re.search(r"\b[A-Z]{1,3}\s?$|\b(?=\w*[A-Z])(?=\w*\d)\w+\s$", line[:a]) or re.search(r"isbn(?:-?1[03])?[\s:-]*$", line[:a], re.I) or re.match(r"\s?[A-Z]{1,3}\b", line[z:]):
                 continue
             take(a, z)
             self._new(EntityType.IDENT, (base + a, base + z), m.group(0), Ident(digits), b, crit=True, role="phone",
@@ -2464,12 +2480,14 @@ STYLES = {
     EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK"],
     EntityType.PERCENT: ["WORDS", "DIGITS_WORD"],
     EntityType.DATE: ["MONTH_ORDINAL", "DAY_OF_MONTH", "DIGITS_MONTH"],
-    EntityType.TIME: ["AMPM_WORDS", "DIGITS_AMPM"],
+    EntityType.TIME: ["AMPM_WORDS", "DIGITS_AMPM", "CUE_WORDS"],
     EntityType.IDENT: ["CHAR_COMMAS", "CHAR_BREAKS", "CHAR_SPACED_DIGITS"],
     EntityType.NAME: ["AS_WRITTEN"],
     EntityType.ABBREV: ["EXPAND"],
     EntityType.NUMBER: ["WORDS", "DIGITS"],
 }
+
+_TIME_CUES = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
 
 
 def styles_for(etype: EntityType) -> list:
@@ -2580,7 +2598,7 @@ def _date_text(d: DateV, style: str) -> str:
 
 def _time_text(t: TimeV, style: str) -> str:
     h12 = t.hour % 12 or 12
-    mer = "p m" if t.hour >= 12 else "a m"
+    mer = "p.m." if t.hour >= 12 else "a.m."
     if style == "DIGITS_AMPM":
         return f"{h12}:{t.minute:02d} {mer}"
     mins = "" if t.minute == 0 else (" oh " + int_words_intl(t.minute) if t.minute < 10 else " " + int_words_intl(t.minute))
@@ -2597,13 +2615,13 @@ def _percent_text(p: Percent, style: str) -> str:
     return txt + " percent"
 
 
-def _number_text(n: Number, indian: bool, style: str) -> str:
+def _number_text(n: Number, indian: bool, style: str, after_time_cue: bool = False) -> str:
     sign = "minus " if n.value < 0 else ""
     ip, _, fp = str(abs(n.value)).partition(".")
     if style == "DIGITS":
         whole = _indian_digits(int(ip)) if indian else f"{int(ip):,}"
         return sign + whole + ("." + fp if fp else "")
-    if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS":
+    if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS" and not after_time_cue:
         return sign + year_words(int(ip))  # '2023' in prose is a year: 'twenty twenty-three', which the parser reads back exactly
     txt = int_words_indian(int(ip)) if indian else int_words_intl(int(ip))
     if fp:
@@ -2624,6 +2642,10 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
         text = _date_text(c, style)
     elif entity.type == EntityType.TIME:
         text = _time_text(c, style)
+        if style == "CUE_WORDS" and not any(l.startswith("^") and l.split()[-1] in _TIME_CUES for l in entity.role_labels):
+            # repair style: 'dep Nov 20, six fifteen a.m.' was transcribed as 'November 26.15 a.m.'; a leading cue keeps
+            # the time from fusing with a number spoken just before it
+            text = "at " + text
     elif entity.type == EntityType.IDENT and entity.role == "phone" and style != "CHAR_SPACED_DIGITS":
         sep = ", " if style != "CHAR_BREAKS" else ' <break time="0.3s" /> '
         text = sep.join(digits_words(g) for g in re.findall(r"\d+", entity.surface))  # keep the written grouping: 415, 555, 0132
@@ -2636,7 +2658,9 @@ def verbalize(entity: Entity, style: Optional[str] = None, cfg: Optional[Documen
     elif entity.type == EntityType.ABBREV:
         text = c.value
     elif entity.type == EntityType.NUMBER:
-        text = _number_text(c, _indian(entity, cfg), style)
+        # 'at nineteen forty-nine' would be heard as a clock time, so a year-like number after a time cue is read as a cardinal
+        cue = any(l.startswith("^") and l.split()[-1] in _TIME_CUES for l in entity.role_labels)
+        text = _number_text(c, _indian(entity, cfg), style, cue)
     else:
         raise ValueError(entity.type)
     ok, val = self_check(entity, text)
@@ -2813,9 +2837,11 @@ class Aligner:
         short_ids = {e.id for e in too_short}
         checkable = [e for e in expected if e.type not in NON_MACHINE and e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.id not in short_ids]
         n, m = len(checkable), len(observed)
+        absorbed = self._absorb_ambiguous(expected, observed)
         e_rank, e_cnt = _ranks([e.type for e in checkable])
-        o_rank, o_cnt = _ranks([o.type for o in observed])
-        S = [[self._pair_score(checkable[i], observed[j], e_rank[i], e_cnt[checkable[i].type], o_rank[j], o_cnt[observed[j].type]) for j in range(m)] for i in range(n)]
+        o_rank, o_cnt = _ranks([o.type if j not in absorbed else None for j, o in enumerate(observed)])
+        S = [[None if j in absorbed else self._pair_score(checkable[i], observed[j], e_rank[i], e_cnt[checkable[i].type], o_rank[j], o_cnt[observed[j].type])
+              for j in range(m)] for i in range(n)]
         NEG = -1e9
         dp = [[0.0] * (m + 1) for _ in range(n + 1)]
         bt = [[None] * (m + 1) for _ in range(n + 1)]
@@ -2868,8 +2894,27 @@ class Aligner:
                 out.append(EntityResult(e.id, Status.UNVERIFIABLE, ["NAME_CHECK_PENDING"], e.canonical, [], None, []))
             else:
                 out.append(EntityResult(e.id, Status.AMBIGUOUS, ["INPUT_AMBIGUOUS"], e.canonical, [], None, list(e.interp_evidence)))
-        unexpected = [j for j in range(m) if j not in bound_obs]
+        unexpected = [j for j in range(m) if j not in bound_obs and j not in absorbed]
         return AlignmentResult(out, unexpected, swap_flags, observed)
+
+    @staticmethod
+    def _absorb_ambiguous(expected, observed) -> set:
+        """An unchecked ambiguous field (e.g. '09/10/2025' with no date order) is still spoken; its observation is set aside so it
+        cannot compete with checked fields. Only an exact match to one of its candidate readings is absorbed, one per field, in order;
+        a misread checked value that happens to equal such a candidate can only become MISSING, never a pass."""
+        out, start = set(), 0
+        for e in expected:
+            if e.interp != Interp.AMBIGUOUS or not e.candidates:
+                continue
+            for j in range(start, len(observed)):
+                o = observed[j]
+                if j in out or o.type not in COMPAT.get(e.type, ()):
+                    continue
+                if any(compare(c, v) in ([], ["CURRENCY_NOT_SPOKEN"]) for c in e.candidates for v in o.values):
+                    out.add(j)
+                    start = j + 1
+                    break
+        return out
 
     def _swap_check(self, checkable, observed, pairs) -> list:
         flags = []
@@ -2920,6 +2965,8 @@ class Aligner:
         cands = [(self_codes, v) for v in o.values for self_codes in [_coerce_compare(e, v)]]
         cands.sort(key=lambda t: len(t[0]))
         codes, val = cands[0]
+        if e.type == EntityType.IDENT and e.surface.lstrip().startswith("+") and o.context[-1:] in (["minus"], ["negative"]):
+            codes = codes + ["SIGN_WRONG"]  # '+44 ...' heard as 'minus four four ...'
         evid = []
         belongs = False
         for ex_other in checkable:
@@ -2940,6 +2987,9 @@ class Aligner:
                                 evid + [f"transcript wrote '{o.raw}' after a time cue; 'seven oh four' and 'seven hundred four' transcribe alike"])
         if not codes and len(o.values) > 1:
             return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["OBSERVED_AMBIGUOUS"], e.canonical, list(o.values), binding, evid)
+        if not codes and "malformed_grouping" in o.flags:
+            return EntityResult(e.id, Status.NEEDS_HUMAN_REVIEW, ["STT_MALFORMED_NUMBER"], e.canonical, [val], binding,
+                                evid + [f"transcript wrote '{o.raw or val}' with grouping that no number has"])
         if codes:
             if belongs:
                 codes = codes + ["VALUE_BELONGS_TO_OTHER_ENTITY"]
@@ -2953,7 +3003,7 @@ def _tokens(s: str) -> list:
 
 
 OPERATOR_SYNONYMS = {"plus": {"plus", "add", "added"}, "minus": {"minus", "subtract", "subtracted", "less"},
-                     "equals": {"equals", "equal", "is", "makes", "gives"}, "times": {"times", "multiplied", "x", "into"},
+                     "equals": {"equals", "equal", "equalling"}, "times": {"times", "multiplied", "x", "into"},
                      "divided by": {"divided", "over"}}
 _OP_SPOKEN = {"+": "plus", "=": "equals", "×": "times", "÷": "divided", "−": "minus", "-": "minus"}
 _OP_SYMBOLS_RE = re.compile(r"[+=×÷−]|(?<=\d)\s*-\s*(?=\d)|(?<=\s)-(?=\s)")
@@ -4193,6 +4243,18 @@ def controls(n: int = 10) -> dict:
     return vc
 
 
+def release_audio(rep) -> None:
+    """Drop audio bytes from a finished report (every clip is already saved under its run_dir) so that one Save & Run All
+    session does not accumulate audio from every live section."""
+    import gc
+    rep.audio = b""
+    for o in rep.outcomes:
+        o.audio = b""
+        for a in o.attempts:
+            a.audio = b""
+    gc.collect()
+
+
 def bench(client, n: int = 3, phase: str = "dev", arms=("A", "C", "D"), run_dir: str = "artifacts/bench") -> dict:
     """Live arms on the first n dev records. A raw text, C verbalized (verify only), D verbalized + targeted repair."""
     recs = generate("dev", 60, 1001)[:n]
@@ -4209,6 +4271,9 @@ def bench(client, n: int = 3, phase: str = "dev", arms=("A", "C", "D"), run_dir:
         print("A -> C paired bootstrap:", bootstrap_diff(rows["A"], rows["C"]))
     print("account credits before/after:", before, after)
     print("NOTE: verifier-estimated statuses, not human-confirmed; small n.")
+    for items in out.values():
+        for _r, rep in items:
+            release_audio(rep)
     return out
 
 
@@ -4397,4 +4462,5 @@ def run_passages(client, passages: list, ids=("bk-001", "mixed-001", "inv-001", 
         if p["id"] in ids:
             out[p["id"]] = read_document(p["text"], cfg, client=client, phase=phase, verify=True, repair=True, run_dir="artifacts/passages/" + p["id"])
             summarize_report(p["id"], out[p["id"]])
+            release_audio(out[p["id"]])
     return out
