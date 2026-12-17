@@ -10,10 +10,10 @@
    "Address": {
     "records": 219,
     "covered": 219,
-    "label_wrong_verified": 61,
-    "label_wrong_flagged": 114,
-    "label_ok_verified": 42,
-    "label_ok_flagged": 2
+    "label_wrong_verified": 63,
+    "label_wrong_flagged": 112,
+    "label_ok_verified": 43,
+    "label_ok_flagged": 1
    },
    "Biological Classification": {
     "records": 223,
@@ -49,11 +49,12 @@
    },
    "Decimal": {
     "records": 244,
-    "covered": 223,
-    "label_wrong_flagged": 120,
-    "label_ok_verified": 103,
-    "not_covered": 21,
-    "not_covered_label_wrong": 12
+    "covered": 237,
+    "label_wrong_flagged": 129,
+    "label_ok_verified": 107,
+    "label_wrong_verified": 1,
+    "not_covered": 7,
+    "not_covered_label_wrong": 2
    },
    "Fractions": {
     "records": 196,
@@ -62,12 +63,10 @@
    },
    "Geographic Coordinates": {
     "records": 237,
-    "covered": 217,
-    "label_wrong_flagged": 148,
-    "label_ok_verified": 49,
-    "label_wrong_verified": 20,
-    "not_covered": 20,
-    "not_covered_label_wrong": 18
+    "covered": 237,
+    "label_wrong_flagged": 167,
+    "label_ok_verified": 51,
+    "label_wrong_verified": 19
    },
    "Hashtag or Mention": {
     "records": 188,
@@ -339,33 +338,22 @@
      ]
     }
    ],
+   "Decimal": [
+    {
+     "id": "orpheus-3b/syn-en-decimal-010",
+     "text": "The sensor reported a reading of 168.189110 at noon.",
+     "transcript": "The sensor reported a reading of 168.18911 Zen at noon.",
+     "label": false,
+     "statuses": [
+      [
+       "168.189110",
+       "VERIFIED",
+       []
+      ]
+     ]
+    }
+   ],
    "Geographic Coordinates": [
-    {
-     "id": "chatterbox-turbo/syn-en-geographic-coordinates-006",
-     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
-     "transcript": "The wreck was located at 1.1647° S, 5.071° E by the search team.",
-     "label": false,
-     "statuses": [
-      [
-       "1.1647",
-       "VERIFIED",
-       []
-      ]
-     ]
-    },
-    {
-     "id": "orpheus-3b/syn-en-geographic-coordinates-006",
-     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
-     "transcript": "The wreck was located at 1.1647 degrees S, 5.7019 degrees E by the search team.",
-     "label": false,
-     "statuses": [
-      [
-       "1.1647",
-       "VERIFIED",
-       []
-      ]
-     ]
-    },
     {
      "id": "chatterbox-turbo/syn-en-geographic-coordinates-007",
      "text": "Set the marker to 0.2518° N, 71.3859° E before you leave the dock.",
@@ -390,6 +378,11 @@
      "transcript": "The station sits at 60.0153 Drees S, 68.2869 Drees W on the survey map.",
      "label": false,
      "statuses": [
+      [
+       "60.0153",
+       "VERIFIED",
+       []
+      ],
       [
        "68.2869",
        "VERIFIED",
@@ -423,6 +416,42 @@
       ],
       [
        "38.7449",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "chatterbox-turbo/syn-en-geographic-coordinates-021",
+     "text": "The wreck was located at 19.6189° N, 14.6319° E by the search team.",
+     "transcript": "The wreck was located at 19.6189°N 14.6319°N by the search team.",
+     "label": false,
+     "statuses": [
+      [
+       "19.6189",
+       "VERIFIED",
+       []
+      ],
+      [
+       "14.6319",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-geographic-coordinates-023",
+     "text": "The reading from the handset was 80.0010° S, 14.7840° E at dawn.",
+     "transcript": "The reading from the handset was 80.0010°C, 14.784°E at dawn.",
+     "label": false,
+     "statuses": [
+      [
+       "80.0010",
+       "VERIFIED",
+       []
+      ],
+      [
+       "14.7840",
        "VERIFIED",
        []
       ]
@@ -883,12 +912,13 @@
    },
    "Decimal": {
     "records": 245,
-    "covered": 224,
-    "label_wrong_flagged": 121,
-    "label_ok_verified": 91,
-    "not_covered": 21,
-    "not_covered_label_wrong": 13,
-    "label_ok_flagged": 12
+    "covered": 238,
+    "label_wrong_flagged": 130,
+    "label_ok_verified": 94,
+    "label_ok_flagged": 12,
+    "label_wrong_verified": 2,
+    "not_covered": 7,
+    "not_covered_label_wrong": 2
    },
    "Fractions": {
     "records": 196,
@@ -897,13 +927,11 @@
    },
    "Geographic Coordinates": {
     "records": 236,
-    "covered": 215,
-    "label_wrong_flagged": 160,
-    "label_wrong_verified": 48,
+    "covered": 236,
+    "label_wrong_flagged": 173,
+    "label_wrong_verified": 56,
     "label_ok_verified": 6,
-    "label_ok_flagged": 1,
-    "not_covered": 21,
-    "not_covered_label_wrong": 21
+    "label_ok_flagged": 1
    },
    "Hashtag or Mention": {
     "records": 187,
@@ -1309,6 +1337,32 @@
      ]
     },
     {
+     "id": "kokoro-82m/syn-en-decimal-010",
+     "text": "The sensor reported a reading of 168.189110 at noon.",
+     "transcript": "the sensor reported a reading of one hundred and sixty eight point one eight nine one one at noon",
+     "label": false,
+     "statuses": [
+      [
+       "168.189110",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-decimal-010",
+     "text": "The sensor reported a reading of 168.189110 at noon.",
+     "transcript": "the sensor reported a reading of one hundred and sixty eight point one eight nine one one at noon",
+     "label": false,
+     "statuses": [
+      [
+       "168.189110",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
      "id": "chatterbox-turbo/syn-en-decimal-014",
      "text": "The final ratio works out to 125.88254 exactly.",
      "transcript": "the final ratio works out to one twenty five point eight eight two five four exactly",
@@ -1352,39 +1406,81 @@
        ]
       ]
      ]
-    },
-    {
-     "id": "chatterbox-turbo/syn-en-decimal-017",
-     "text": "The gauge settled at 845.646909 after an hour.",
-     "transcript": "the gauge settled at eight forty five point six four six nine zero nine after an hour",
-     "label": true,
-     "statuses": [
-      [
-       "845.646909",
-       "NEEDS_HUMAN_REVIEW",
-       [
-        "COLLOQUIAL_PAIR_READING"
-       ]
-      ]
-     ]
-    },
-    {
-     "id": "orpheus-3b/syn-en-decimal-021",
-     "text": "The average came out to 337.1371 across the sample.",
-     "transcript": "the average came out to three thirty seven point one three seven one across the sample",
-     "label": true,
-     "statuses": [
-      [
-       "337.1371",
-       "NEEDS_HUMAN_REVIEW",
-       [
-        "COLLOQUIAL_PAIR_READING"
-       ]
-      ]
-     ]
     }
    ],
    "Geographic Coordinates": [
+    {
+     "id": "orpheus-3b/syn-en-geographic-coordinates-001",
+     "text": "The wreck was located at 78.0278° N, 1.5091° W by the search team.",
+     "transcript": "the wreck was located at seventy eight point zero two seven eight degrees mouth one point five zero nine one degrees west by the search team",
+     "label": false,
+     "statuses": [
+      [
+       "78.0278",
+       "VERIFIED",
+       []
+      ],
+      [
+       "1.5091",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-geographic-coordinates-001",
+     "text": "The wreck was located at 78.0278° N, 1.5091° W by the search team.",
+     "transcript": "the wreck was located at seventy eight point zero two seven eight degrees north one point five zero nine one degrees wet by the search team",
+     "label": false,
+     "statuses": [
+      [
+       "78.0278",
+       "VERIFIED",
+       []
+      ],
+      [
+       "1.5091",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "orpheus-3b/syn-en-geographic-coordinates-004",
+     "text": "The coordinates in the logbook are 88.7120° N, 176.5495° E precisely.",
+     "transcript": "the coordinates in the logbook are eighty eight point seven one two zero degrees nef one hundred seventy six point five four nine five degrees e precisely",
+     "label": false,
+     "statuses": [
+      [
+       "88.7120",
+       "VERIFIED",
+       []
+      ],
+      [
+       "176.5495",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
+    {
+     "id": "qwen3-tts/syn-en-geographic-coordinates-004",
+     "text": "The coordinates in the logbook are 88.7120° N, 176.5495° E precisely.",
+     "transcript": "the coordinates in the logbook are eighty eight point seven one two zero degrees north one hundred seventy six point five four nine five degrees e precisely",
+     "label": false,
+     "statuses": [
+      [
+       "88.7120",
+       "VERIFIED",
+       []
+      ],
+      [
+       "176.5495",
+       "VERIFIED",
+       []
+      ]
+     ]
+    },
     {
      "id": "qwen3-tts/syn-en-geographic-coordinates-005",
      "text": "The station sits at 51.3425° S, 93.8734° W on the survey map.",
@@ -1404,32 +1500,6 @@
      ]
     },
     {
-     "id": "chatterbox-turbo/syn-en-geographic-coordinates-006",
-     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
-     "transcript": "the wreck was located at one point one six four seven degrees s five point zero seven one tine degrees e by the search team",
-     "label": false,
-     "statuses": [
-      [
-       "1.1647",
-       "VERIFIED",
-       []
-      ]
-     ]
-    },
-    {
-     "id": "orpheus-3b/syn-en-geographic-coordinates-006",
-     "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
-     "transcript": "the rack was located at one point one six four seven degrees s five point seven zero one nine degrees e by the search team",
-     "label": false,
-     "statuses": [
-      [
-       "1.1647",
-       "VERIFIED",
-       []
-      ]
-     ]
-    },
-    {
      "id": "qwen3-tts/syn-en-geographic-coordinates-006",
      "text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
      "transcript": "the rack was located at one point one six four seven degrees celsius five point zero seven one nine degrees e by the search team",
@@ -1439,40 +1509,9 @@
        "1.1647",
        "VERIFIED",
        []
-      ]
-     ]
-    },
-    {
-     "id": "chatterbox-turbo/syn-en-geographic-coordinates-007",
-     "text": "Set the marker to 0.2518° N, 71.3859° E before you leave the dock.",
-     "transcript": "set the marker to zero point two five one eight degrees n seventy one point three eight five nine degrees a before you leave the dock",
-     "label": false,
-     "statuses": [
-      [
-       "0.2518",
-       "VERIFIED",
-       []
       ],
       [
-       "71.3859",
-       "VERIFIED",
-       []
-      ]
-     ]
-    },
-    {
-     "id": "orpheus-3b/syn-en-geographic-coordinates-007",
-     "text": "Set the marker to 0.2518° N, 71.3859° E before you leave the dock.",
-     "transcript": "set the marker to zero point two five one eight degrees meth seventy one point three eight five nine degrees e before you leave the dock",
-     "label": false,
-     "statuses": [
-      [
-       "0.2518",
-       "VERIFIED",
-       []
-      ],
-      [
-       "71.3859",
+       "5.0719",
        "VERIFIED",
        []
       ]

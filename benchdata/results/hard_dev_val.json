@@ -299,12 +299,12 @@
   },
   "en|versions": {
    "records": 15,
-   "entities": 10,
+   "entities": 9,
    "ambiguous": 0,
-   "uncovered_tokens": 12,
+   "uncovered_tokens": 13,
    "with_entities": 8,
-   "roundtrip_entities": 10,
-   "roundtrip_verified": 10
+   "roundtrip_entities": 9,
+   "roundtrip_verified": 9
   },
   "es|versions": {
    "records": 15,
@@ -470,12 +470,12 @@
   },
   "de|units": {
    "records": 23,
-   "with_entities": 19,
-   "entities": 20,
+   "with_entities": 21,
+   "entities": 22,
    "ambiguous": 12,
-   "uncovered_tokens": 4,
-   "roundtrip_entities": 8,
-   "roundtrip_verified": 8
+   "uncovered_tokens": 2,
+   "roundtrip_entities": 10,
+   "roundtrip_verified": 10
   },
   "en|units": {
    "records": 23,
@@ -506,12 +506,12 @@
   },
   "pt|units": {
    "records": 23,
-   "with_entities": 21,
-   "entities": 22,
+   "with_entities": 23,
+   "entities": 24,
    "ambiguous": 12,
-   "uncovered_tokens": 2,
-   "roundtrip_entities": 10,
-   "roundtrip_verified": 10
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 12,
+   "roundtrip_verified": 12
   },
   "de|plain_dates": {
    "records": 18,
@@ -560,12 +560,12 @@
   },
   "de|quantities": {
    "records": 19,
-   "with_entities": 14,
-   "entities": 17,
+   "with_entities": 19,
+   "entities": 22,
    "ambiguous": 0,
-   "uncovered_tokens": 5,
-   "roundtrip_entities": 17,
-   "roundtrip_verified": 17
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 22,
+   "roundtrip_verified": 22
   },
   "en|quantities": {
    "records": 19,
@@ -578,12 +578,12 @@
   },
   "es|quantities": {
    "records": 19,
-   "with_entities": 14,
-   "entities": 17,
+   "with_entities": 18,
+   "entities": 21,
    "ambiguous": 0,
-   "uncovered_tokens": 5,
-   "roundtrip_entities": 17,
-   "roundtrip_verified": 17
+   "uncovered_tokens": 1,
+   "roundtrip_entities": 21,
+   "roundtrip_verified": 21
   },
   "fr|quantities": {
    "records": 19,
@@ -596,21 +596,21 @@
   },
   "pt|quantities": {
    "records": 19,
-   "with_entities": 14,
-   "entities": 17,
+   "with_entities": 19,
+   "entities": 22,
    "ambiguous": 0,
-   "uncovered_tokens": 5,
-   "roundtrip_entities": 17,
-   "roundtrip_verified": 17
+   "uncovered_tokens": 0,
+   "roundtrip_entities": 22,
+   "roundtrip_verified": 22
   },
   "de|mixed_fields": {
    "records": 20,
-   "entities": 35,
+   "entities": 36,
    "ambiguous": 1,
-   "uncovered_tokens": 24,
-   "with_entities": 17,
-   "roundtrip_entities": 34,
-   "roundtrip_verified": 34
+   "uncovered_tokens": 23,
+   "with_entities": 18,
+   "roundtrip_entities": 35,
+   "roundtrip_verified": 35
   },
   "en|mixed_fields": {
    "records": 20,
@@ -623,12 +623,12 @@
   },
   "es|mixed_fields": {
    "records": 20,
-   "entities": 31,
+   "entities": 32,
    "ambiguous": 2,
-   "uncovered_tokens": 28,
-   "with_entities": 17,
-   "roundtrip_entities": 29,
-   "roundtrip_verified": 29
+   "uncovered_tokens": 27,
+   "with_entities": 18,
+   "roundtrip_entities": 30,
+   "roundtrip_verified": 30
   },
   "fr|mixed_fields": {
    "records": 20,
@@ -641,12 +641,12 @@
   },
   "pt|mixed_fields": {
    "records": 20,
-   "entities": 31,
+   "entities": 32,
    "ambiguous": 5,
-   "uncovered_tokens": 27,
-   "with_entities": 17,
-   "roundtrip_entities": 26,
-   "roundtrip_verified": 26
+   "uncovered_tokens": 26,
+   "with_entities": 18,
+   "roundtrip_entities": 27,
+   "roundtrip_verified": 27
   },
   "de|currency": {
    "records": 16,
@@ -668,12 +668,12 @@
   },
   "es|currency": {
    "records": 16,
-   "with_entities": 13,
-   "entities": 13,
+   "with_entities": 15,
+   "entities": 15,
    "ambiguous": 9,
-   "uncovered_tokens": 3,
-   "roundtrip_entities": 4,
-   "roundtrip_verified": 4
+   "uncovered_tokens": 1,
+   "roundtrip_entities": 6,
+   "roundtrip_verified": 6
   },
   "fr|currency": {
    "records": 16,

@@ -880,9 +880,11 @@ CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD"}
 _DOLLAR_WORDS = {"dollar", "dollars"}
 MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
 MINOR_ONLY = {"cents": None, "cent": None, "paise": "INR", "paisa": "INR", "pence": "GBP", "penny": "GBP"}
+LABEL_CAPS = frozenset({"pin", "otp", "id", "ref", "no", "acct", "order", "ticket", "code"})
 UNIT_ABBR = frozenset({"hr", "hrs", "lb", "lbs", "ml", "kg", "km", "ft", "mg", "oz", "gb", "mb", "tb", "kb", "cm", "mm", "kw", "kwh", "hz",
                        "ghz", "mhz", "mph", "kph", "yd", "mi", "sec", "min", "mins", "pcs", "qty"})
 _SYM_WORDS = {"+": "plus", "=": "equals", "×": "times", "÷": "divided"}
+_MAG = {"b": "billion", "bn": "billion", "m": "million", "mn": "million", "k": "thousand"}
 NEG_WORDS = {"minus", "negative"}
 DIR_WORDS = {"debit": Direction.DEBIT, "dr": Direction.DEBIT, "credit": Direction.CREDIT, "cr": Direction.CREDIT}
 MONTH_WORDS = {m: i + 1 for i, m in enumerate(MONTHS)}
@@ -892,7 +894,7 @@ WORD_NUMS = {w: v for w, v in WORD_VALUES.items() if w not in ("o", "oh")}
 TOKEN_RE = re.compile(r"""
  (?P<ord>\d+(?:st|nd|rd|th)\b)
 |(?P<phone>(?:\+\d{1,3}[ .-]?)?\(\d{2,5}\)[ .-]?\d{2,8}(?:[ .-]\d{2,8}){0,3}(?![\w-]))
-|(?P<commadec>\d+\.\d{1,3},\d{3}(?![\d,]))
+|(?P<commadec>(?!\d{1,2}\.\d{1,2}\.\d{2,4}\b)\d+\.\d+(?:[.,-]\d+)+(?![\d,.]\d|[\w-]))
 |(?P<badnum>\d{1,3}(?:,\d{1,3}){2,}(?:\.\d+)?(?!\d|,\d))
 |(?P<numdate>\d{1,4}[-/]\d{1,2}[-/]\d{2,4}\b)
 |(?P<alnum>[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+)
@@ -922,6 +924,8 @@ def normalize(text: str) -> str:
     t = re.sub(r"\b([apAP]) ?[mM]\b", lambda m: m.group(1).lower() + "m", t)
     t = re.sub(r"\bper\s+cent\b", "percent", t, flags=re.I)
     t = re.sub(r"\bRs\.", "Rs", t)
+    # '$2.3B', '€1.95bn': a magnitude suffix glued to an amount after a currency sign
+    t = re.sub(r"(?<=[$€£₹])(\d+(?:\.\d+)?)\s?(bn|mn|[BMK])\b", lambda m: m.group(1) + " " + _MAG[m.group(2).lower()], t)
     return t
 
 
@@ -966,6 +970,7 @@ def _dec_places(s: str) -> int:
 class _Parser:
     def __init__(self, text: str):
         self.t = tokenize(text)
+        self.src = normalize(text)
         self.n = len(self.t)
         self.used = [False] * self.n
         self.out = []
@@ -1005,9 +1010,11 @@ class _Parser:
                 # valid grouping, so the digits are read in order and the value is sent to human review, never certified
                 if seen:
                     break
-                cur = Decimal(k.text.replace(",", ""))
+                whole, _, rest = k.text.partition(".")
+                digits = re.sub(r"\D", "", rest)
+                cur = Decimal(whole + "." + digits)
                 self._alts = [cur]
-                places = _dec_places(k.text.replace(",", ""))
+                places = len(digits)
                 flags.add("malformed_grouping")
                 seen = True
                 j += 1
@@ -1098,6 +1105,11 @@ class _Parser:
                 places = max(places, len(digs))
                 j = q
                 flags.add("decimal_spoken")
+                if self.is_word(j, SCALES) and self.free(j) and self.t[j].low != "hundred" and total == 0:
+                    # 'two point three billion' = 2,300,000,000
+                    sc = Decimal(SCALES[self.t[j].low])
+                    value, places, j = value * sc, max(0, places - len(str(sc)) + 1), j + 1
+                    flags.add("scale_word")
         return value, places, j, flags
 
     def mark(self, a, b):
@@ -1351,6 +1363,8 @@ class _Parser:
         cue_before = prev is not None and prev.kind == "word" and prev.low in self.TIME_CUES
         if not (hours_after or cue_before):
             return
+        if not hours_after and nxt is not None and nxt.kind == "word" and nxt.text[:1].isupper() and nxt.low not in ("am", "pm"):
+            return  # 'at 404 Walnut Pl': a house number before a name, not a clock time
         if nxt is not None and (nxt.kind == "num" or (nxt.kind == "punct" and nxt.text == "-" and self.tk(i + 2) is not None and self.t[i + 2].kind == "num")):
             return
         if nxt is not None and not hours_after and (nxt.kind == "sym" or (nxt.kind == "word" and (nxt.low in SCALES or nxt.low in CURRENCY_WORDS
@@ -1422,8 +1436,10 @@ class _Parser:
                         parts.append(str(int(r[0])))
                         j = last_end_ok = r[2]
                         continue
+                if parts and j > 0 and self._glued_by_symbol(j):
+                    break  # '180°C' is a number and a unit, not the identifier 180C
                 if self._ident_ok(j) or (parts and k.kind == "word" and k.text.isupper() and 2 <= len(k.text) <= 4 and k.low not in UNIT_ABBR
-                                         and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm")):
+                                         and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa", "am", "pm") and k.low not in LABEL_CAPS):
                     parts.append(self._ident_text(k))
                     j += 1
                     last_end_ok = j
@@ -1454,7 +1470,7 @@ class _Parser:
     def _ident_ok(self, i):
         k = self.t[i]
         if k.kind in ("alnum", "mix", "phone"):
-            return True
+            return k.kind != "alnum" or any(c.isdigit() for c in k.text)
         if k.kind == "num":
             return "," not in k.text and "." not in k.text
         if k.kind == "word":
@@ -1469,17 +1485,27 @@ class _Parser:
                     return False
                 return not self._after_point(i)
             if len(k.text) == 1 and k.text.isupper():
+                prv = self.tk(i - 1)
+                if k.text in "NSEW" and prv is not None and (prv.low in ("degrees", "degree") or "°" in self.src[prv.start + len(prv.text):k.start]):
+                    return False  # '48.47 degrees S, one zero four ...': a compass direction, not part of an identifier
                 return True
-            if k.text.isupper() and 2 <= len(k.text) <= 6 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa"):
+            if k.text.isupper() and 2 <= len(k.text) <= 6 and k.low not in ("ist", "inr", "usd", "eur", "gbp", "tds", "emi", "upi", "pa") and k.low not in LABEL_CAPS:
                 nxt = self.tk(i + 1)
                 return nxt is not None and nxt.kind in ("num", "mix", "alnum") and "," not in nxt.text
         return False
+
+    def _glued_by_symbol(self, j):
+        a, b = self.t[j - 1], self.t[j]
+        gap = self.src[a.start + len(a.text):b.start]
+        return bool(gap.strip())
 
     def _written_vs_spelled(self, p, q):
         """'500mm, seven' or '18x12x10, three': a written code and a spelled digit word are two values, not one identifier."""
         a, b = self.tk(p), self.tk(q)
         if a is None or b is None:
             return False
+        if a.kind in ("mix", "alnum") and b.kind == "num" and a.text[-1:].isalpha() and a.text[:1].isdigit():
+            return True  # '500mm, 21': a measurement and the next table cell
         return (a.kind in ("mix", "alnum") and b.kind == "word") or (a.kind == "word" and b.kind in ("mix", "alnum"))
 
     def _after_point(self, i):
@@ -1542,7 +1568,7 @@ class _Parser:
                     while q < self.n and self.free(q) and self.is_word(q, DIGIT_WORDS) and not (self.is_word(q + 1, SCALES)):
                         digs += str(DIGIT_WORDS[self.t[q].low])
                         q += 1
-                    if q >= e + 2 or (q == e + 1 and self.t[e].low in ("zero", "oh", "o")):
+                    if q >= e + 2 or (q == e + 1 and (self.t[e].low in ("zero", "oh", "o") or self.is_word(q, {"point"}))):
                         value, e, special = Decimal(digs), q, True
                         nf = nf | {"digit_sequence"}
                 if not special and 1 <= value <= 99:
@@ -2228,7 +2254,7 @@ class Extractor:
             if "," not in n and "." not in n and len(n) >= 5:
                 continue
             frac = n.partition(".")[2]
-            if frac and (len(frac) >= 2 and (frac.endswith("0") or frac.startswith("0"))):
+            if len(frac) == 2 and (frac.endswith("0") or frac.startswith("0")):
                 continue
             before = line[:a].rstrip()
             after = line[z:].lstrip()
@@ -2242,6 +2268,8 @@ class Extractor:
                 continue
             if re.search(r"\d[ .-]?$", line[:a]) or re.match(r"[ .-]?\d", line[z:]):
                 continue
+            if re.match(r"-[A-Za-z]", line[z:]):
+                continue
             if frac and prev_word and prev_word.group(1).lower() in _SECTION_WORDS:
                 continue
             if re.match(r"\s?h\b", line[z:]) or re.search(r"\d\s?h\s*$", line[:a]):
@@ -2251,9 +2279,16 @@ class Extractor:
             caps = [w.group(1) for w in (prev_word, next_word) if w and re.fullmatch(r"[A-Z]{2,4}", w.group(1))]
             if any(c.lower() not in _UNIT_CAPS for c in caps):
                 continue
+            sc = re.match(r"\s+(thousand|million|billion|lakhs?|crores?)\b", line[z:], re.I)
+            mult = Decimal(1)
+            if sc:  # '1.5 million units' is 1,500,000, as spoken
+                mult = Decimal(10) ** MULT_WORDS[sc.group(1).lower()]
+                z += sc.end()
             take(a, z)
-            value = _dec(n) * (-1 if m.group("sign") else 1)
-            self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], Number(value, _scale(n)), b, crit=True,
+            value = _dec(n) * mult * (-1 if m.group("sign") else 1)
+            if sc and value == value.to_integral_value():
+                value = value.quantize(Decimal(1))
+            self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], Number(value, max(0, _scale(n) - (MULT_WORDS[sc.group(1).lower()] if sc else 0))), b, crit=True,
                       role=b.role if b.role != "unknown" else "number", labels=list(b.role_labels) + _lead_words(before))
 
     def _phones(self, b, base, line, free, take):
@@ -2484,7 +2519,7 @@ STYLES = {
     EntityType.IDENT: ["CHAR_COMMAS", "CHAR_BREAKS", "CHAR_SPACED_DIGITS"],
     EntityType.NAME: ["AS_WRITTEN"],
     EntityType.ABBREV: ["EXPAND"],
-    EntityType.NUMBER: ["WORDS", "DIGITS"],
+    EntityType.NUMBER: ["WORDS", "SPELLED", "DIGITS"],  # order from the 17 Dec live probe (dev split)
 }
 
 _TIME_CUES = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
@@ -2618,9 +2653,12 @@ def _percent_text(p: Percent, style: str) -> str:
 def _number_text(n: Number, indian: bool, style: str, after_time_cue: bool = False) -> str:
     sign = "minus " if n.value < 0 else ""
     ip, _, fp = str(abs(n.value)).partition(".")
-    if style == "DIGITS":
+    if style == "DIGITS" and fp:  # digits only help long decimals; whole numbers in digits merged with table cells
         whole = _indian_digits(int(ip)) if indian else f"{int(ip):,}"
         return sign + whole + ("." + fp if fp else "")
+    if style == "SPELLED" and fp:
+        # every digit on its own: 'seven seven point one one six nine' (repair style for long decimals)
+        return sign + digits_words(ip) + " " + decimal_fraction_words(fp)
     if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS" and not after_time_cue:
         return sign + year_words(int(ip))  # '2023' in prose is a year: 'twenty twenty-three', which the parser reads back exactly
     txt = int_words_indian(int(ip)) if indian else int_words_intl(int(ip))
@@ -3126,10 +3164,14 @@ class RepairEngine:
         for e in ents:
             if only is not None and e.id not in only:
                 continue
+            spoken = {verbalize(e, t, self.doc_cfg).text for t in tried[e.id]}
             for s in styles_for(e.type):
                 if s in tried[e.id]:
                     continue
                 v = verbalize(e, s, self.doc_cfg)
+                if v.text in spoken:
+                    tried[e.id].add(s)  # same words as a style already spoken: no new information, no credits
+                    continue
                 if v.self_check_ok:
                     styles[e.id] = s
                     changed.append(e.id)

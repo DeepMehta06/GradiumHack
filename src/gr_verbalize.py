@@ -28,7 +28,7 @@ STYLES = {
     EntityType.IDENT: ["CHAR_COMMAS", "CHAR_BREAKS", "CHAR_SPACED_DIGITS"],
     EntityType.NAME: ["AS_WRITTEN"],
     EntityType.ABBREV: ["EXPAND"],
-    EntityType.NUMBER: ["WORDS", "DIGITS"],
+    EntityType.NUMBER: ["WORDS", "SPELLED", "DIGITS"],  # order from the 17 Dec live probe (dev split)
 }
 
 _TIME_CUES = frozenset({"at", "by", "until", "till", "before", "after", "around", "from"})
@@ -162,9 +162,12 @@ def _percent_text(p: Percent, style: str) -> str:
 def _number_text(n: Number, indian: bool, style: str, after_time_cue: bool = False) -> str:
     sign = "minus " if n.value < 0 else ""
     ip, _, fp = str(abs(n.value)).partition(".")
-    if style == "DIGITS":
+    if style == "DIGITS" and fp:  # digits only help long decimals; whole numbers in digits merged with table cells
         whole = _indian_digits(int(ip)) if indian else f"{int(ip):,}"
         return sign + whole + ("." + fp if fp else "")
+    if style == "SPELLED" and fp:
+        # every digit on its own: 'seven seven point one one six nine' (repair style for long decimals)
+        return sign + digits_words(ip) + " " + decimal_fraction_words(fp)
     if not fp and 1900 <= int(ip) <= 2099 and style == "WORDS" and not after_time_cue:
         return sign + year_words(int(ip))  # '2023' in prose is a year: 'twenty twenty-three', which the parser reads back exactly
     txt = int_words_indian(int(ip)) if indian else int_words_intl(int(ip))

@@ -452,7 +452,7 @@ class Extractor:
             if "," not in n and "." not in n and len(n) >= 5:
                 continue
             frac = n.partition(".")[2]
-            if frac and (len(frac) >= 2 and (frac.endswith("0") or frac.startswith("0"))):
+            if len(frac) == 2 and (frac.endswith("0") or frac.startswith("0")):
                 continue
             before = line[:a].rstrip()
             after = line[z:].lstrip()
@@ -466,6 +466,8 @@ class Extractor:
                 continue
             if re.search(r"\d[ .-]?$", line[:a]) or re.match(r"[ .-]?\d", line[z:]):
                 continue
+            if re.match(r"-[A-Za-z]", line[z:]):
+                continue
             if frac and prev_word and prev_word.group(1).lower() in _SECTION_WORDS:
                 continue
             if re.match(r"\s?h\b", line[z:]) or re.search(r"\d\s?h\s*$", line[:a]):
@@ -475,9 +477,16 @@ class Extractor:
             caps = [w.group(1) for w in (prev_word, next_word) if w and re.fullmatch(r"[A-Z]{2,4}", w.group(1))]
             if any(c.lower() not in _UNIT_CAPS for c in caps):
                 continue
+            sc = re.match(r"\s+(thousand|million|billion|lakhs?|crores?)\b", line[z:], re.I)
+            mult = Decimal(1)
+            if sc:  # '1.5 million units' is 1,500,000, as spoken
+                mult = Decimal(10) ** MULT_WORDS[sc.group(1).lower()]
+                z += sc.end()
             take(a, z)
-            value = _dec(n) * (-1 if m.group("sign") else 1)
-            self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], Number(value, _scale(n)), b, crit=True,
+            value = _dec(n) * mult * (-1 if m.group("sign") else 1)
+            if sc and value == value.to_integral_value():
+                value = value.quantize(Decimal(1))
+            self._new(EntityType.NUMBER, (base + a, base + z), line[a:z], Number(value, max(0, _scale(n) - (MULT_WORDS[sc.group(1).lower()] if sc else 0))), b, crit=True,
                       role=b.role if b.role != "unknown" else "number", labels=list(b.role_labels) + _lead_words(before))
 
     def _phones(self, b, base, line, free, take):

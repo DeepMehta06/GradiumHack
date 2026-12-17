@@ -84,10 +84,14 @@ class RepairEngine:
         for e in ents:
             if only is not None and e.id not in only:
                 continue
+            spoken = {verbalize(e, t, self.doc_cfg).text for t in tried[e.id]}
             for s in styles_for(e.type):
                 if s in tried[e.id]:
                     continue
                 v = verbalize(e, s, self.doc_cfg)
+                if v.text in spoken:
+                    tried[e.id].add(s)  # same words as a style already spoken: no new information, no credits
+                    continue
                 if v.self_check_ok:
                     styles[e.id] = s
                     changed.append(e.id)

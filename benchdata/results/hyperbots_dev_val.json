@@ -103,7 +103,7 @@
   "wrong_currency": [],
   "wrong_currency_n": 0,
   "unmatched_examples": {},
-  "uncovered_tokens": 712
+  "uncovered_tokens": 741
  },
  "oracle": {
   "records": 155,
@@ -209,6 +209,6 @@
   "wrong_currency": [],
   "wrong_currency_n": 0,
   "unmatched_examples": {},
-  "uncovered_tokens": 712
+  "uncovered_tokens": 741
  }
 }

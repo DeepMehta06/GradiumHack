@@ -1,9 +1,9 @@
 {
  "oracle": {
   "records": 155,
-  "speakable_entities": 4029,
+  "speakable_entities": 4000,
   "statuses": {
-   "VERIFIED": 4029
+   "VERIFIED": 4000
   },
   "examples": []
  }

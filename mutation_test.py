@@ -5,7 +5,7 @@ For every English sentence in the benchmark sets (all splits, written text only)
   2. for every number word in the spoken text, replace it with a different number word ('four' -> 'five', 'twenty' -> 'thirty',
      'hundred' -> 'thousand', 'point' dropped, 'minus' dropped). The entity whose spoken span was changed must NOT come back VERIFIED.
 A VERIFIED result for a mutated entity is a silent wrong value (the worst failure for this project) and is printed.
-Usage: python mutation_test.py [max_records_per_dataset]
+Usage: python mutation_test.py [max_records_per_dataset] [NUMBER style, e.g. SPELLED]
 """
 import os
 import random
@@ -29,6 +29,12 @@ SWAP = {"zero": "one", "one": "two", "two": "three", "three": "four", "four": "f
         "point": "", "minus": "", "debit": "credit", "credit": "debit", "plus": "minus", "equals": "", "times": "plus"}
 CFG = DocumentConfig(default_currency="USD")
 MARK = "QQMUTATIONQQ"
+NUM_STYLE = sys.argv[2] if len(sys.argv) > 2 else None
+
+
+def _stt(text):
+    """An STT transcript never contains SSML: pauses are dropped."""
+    return re.sub(r"\s*<break[^>]*/>\s*", " ", text)
 
 
 class _Marker:
@@ -62,9 +68,9 @@ def main():
             sp = [e for e in ch.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS]
             if not sp:
                 continue
-            verbs = {e.id: verbalize(e, None, cfg) for e in sp}
+            verbs = {e.id: verbalize(e, NUM_STYLE if e.type == EntityType.NUMBER else None, cfg) for e in sp}
             spoken = render_chunk(ch, verbs, doc.text)
-            res, _ = eng._verify(ch, spoken)
+            res, _ = eng._verify(ch, _stt(spoken))
             by = {r.entity_id: r for r in res}
             for e in sp:
                 if e.type in (EntityType.NAME, EntityType.ABBREV) and e.role != "operator":
@@ -93,7 +99,7 @@ def main():
                     if mutated_v == verbs[e.id].text:
                         continue
                     mutated = marked.replace(MARK, mutated_v)
-                    res2, _ = eng._verify(ch, mutated)
+                    res2, _ = eng._verify(ch, _stt(mutated))
                     r2 = {r.entity_id: r for r in res2}[e.id]
                     stats["mutations"] += 1
                     if r2.status.value == "VERIFIED":

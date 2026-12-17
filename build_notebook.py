@@ -206,24 +206,25 @@ HARD_LOG = "runs/hard_live.jsonl"
 HCFG = DocumentConfig(default_currency="USD")
 
 
-def run_hard(client, cap=HARD_CAP, time_limit=230):
-    """Resumable: finished sentences are kept in HARD_LOG. Each call stops before the notebook's 5-minute cell limit."""
+def run_hard(client, cap=HARD_CAP, time_limit=230, hard_set=None, log=None):
+    """Resumable: finished sentences are kept in the log. Each call stops before the notebook's 5-minute cell limit."""
+    hard_set, log = hard_set or HARD_SET, log or HARD_LOG
     import time as _time
     t0 = _time.time()
     done = {}
-    if _os.path.exists(HARD_LOG):
-        for line in open(HARD_LOG, encoding="utf-8"):
+    if _os.path.exists(log):
+        for line in open(log, encoding="utf-8"):
             r = _json.loads(line); done[r["id"]] = r
     before = sum(a["credits"] for r in done.values() for a in r["arms"].values())
     start = client.ledger.spent()
-    for src, rid, cat, text in HARD_SET:
+    for src, rid, cat, text in hard_set:
         if rid in done:
             continue
         if before + client.ledger.spent() - start > cap - 400:
             print("credit limit for this section reached"); break
         if time_limit == 0 or _time.time() - t0 > time_limit:
             if time_limit:
-                print(f"{len(done)}/{len(HARD_SET)} done; time budget for this cell used, the next cell continues")
+                print(f"{len(done)}/{len(hard_set)} done; time budget for this cell used, the next cell continues")
             break
         doc = extract(text, HCFG)
         ents = [e for e in doc.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.type != EntityType.NAME]
@@ -239,13 +240,13 @@ def run_hard(client, cap=HARD_CAP, time_limit=230):
             att = [t for o in rep.outcomes for t in o.attempts if t.selected]
             row["arms"][a] = {"rows": entity_outcomes(rec, rep), "credits": rep.credits,
                               "heard": " | ".join(t.transcript for t in att), "sessions": [(t.tts_session, t.stt_session) for t in att]}
-        with open(HARD_LOG, "a", encoding="utf-8") as f:
+        with open(log, "a", encoding="utf-8") as f:
             f.write(_json.dumps(row, ensure_ascii=False, default=str) + "\\n")
         done[rid] = row
         for _items in arms.values():
             release_audio(_items[0][1])
-        print(f"{len(done):>2}/{len(HARD_SET)} {cat:<24} A {_passes(row, 'A')}  D {_passes(row, 'D')}  credits {before + client.ledger.spent() - start}")
-    return [done[r[1]] for r in HARD_SET if r[1] in done]
+        print(f"{len(done):>2}/{len(hard_set)} {cat:<24} A {_passes(row, 'A')}  D {_passes(row, 'D')}  credits {before + client.ledger.spent() - start}")
+    return [done[r[1]] for r in hard_set if r[1] in done]
 
 
 def _passes(row, arm):
@@ -284,6 +285,24 @@ def report_hard(results):
 '''
 
 
+HARD2_MD = """## 10. Live: second, fresh held-out round (costs credits)
+Fifty-five more English held-out sentences, chosen by the same rule (next in rank, no sentence from section 9) and fixed **before** the
+17 Dec changes were measured live. Those changes came from section 9 and from a dev-split probe of how Gradium carries long decimals:
+numbers get repair styles WORDS -> SPELLED -> DIGITS, times get a cue-word style, and transcripts with impossible digit grouping go to review.
+Same two arms (A raw, D verbalized with repair); same caveats. Resumable cells under the 5-minute limit; the last cell prints the table."""
+
+
+def hard_section2():
+    with open("benchdata/hard_live_selection_r2.json", encoding="utf-8") as f:
+        sel = json.load(f)
+    rows = ",\n".join("    " + json.dumps([s["src"].split("/")[0], s["id"], s["category"], s["text"]], ensure_ascii=False) for s in sel)
+    define = "HARD_SET2 = [\n" + rows + "\n]\nHARD_LOG2 = \"runs/hard_live_r2.jsonl\"\nHARD_CAP2 = 9000"
+    run = ("# Continue round 2 (stops itself before the 5-minute cell limit; does nothing once all sentences are done)\n"
+           "hard_results2 = run_hard(client, cap=HARD_CAP2, hard_set=HARD_SET2, log=HARD_LOG2)")
+    return ([("markdown", HARD2_MD), ("code", define)] + [("code", run)] * 4
+            + [("code", "report_hard(run_hard(client, cap=HARD_CAP2, time_limit=0, hard_set=HARD_SET2, log=HARD_LOG2))")])
+
+
 def hard_section():
     """Section 9: live test on the pre-registered held-out hard sentences (benchdata/hard_live_selection.json)."""
     with open("benchdata/hard_live_selection.json", encoding="utf-8") as f:
@@ -300,6 +319,7 @@ def main():
     for kind, body in SECTIONS:
         if kind == "markdown" and body.startswith("## Known limits"):
             cells += [cell(k, s) for k, s in hard_section()]
+            cells += [cell(k, s) for k, s in hard_section2()]
         if kind == "@modules":
             cells += [cell(k, s) for k, s in modules_source()]
         else:

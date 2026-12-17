@@ -161,5 +161,45 @@ class TestHeldOutLiveAndMutation(unittest.TestCase):
         self.assertIn(("=", "MISMATCH", ["OPERATOR_NOT_HEARD"]), out)
 
 
+class TestStyleProbe(unittest.TestCase):
+    """17 Dec live style probe on dev long decimals: Gradium STT formats long decimals in ways no number has."""
+
+    def test_stt_malformed_decimals_go_to_review_not_mismatch(self):
+        for text, heard in (("The station sits at 51.3425° S.", "The station sits at 51.342.5 degrees S."),
+                            ("The sensor read 935.490912 at noon.", "The censor read 935.4-90912 at noon."),
+                            ("The logbook says 88.7120° N.", "The logbook says 88.7,120 degrees N.")):
+            self.assertEqual(judge(text, heard)[0][1:], ("NEEDS_HUMAN_REVIEW", ["STT_MALFORMED_NUMBER"]), heard)
+
+    def test_dotted_date_is_not_a_malformed_decimal(self):
+        self.assertFalse(any("malformed_grouping" in o.flags for o in parse_spoken("on 12.10.2026 we met")))
+
+    def test_number_repair_styles_and_digits_only_for_decimals(self):
+        from gr_verbalize import styles_for
+        self.assertEqual(styles_for(T.NUMBER), ["WORDS", "SPELLED", "DIGITS"])
+        e = extract("We need 100 chairs.", USD).entities[0]
+        self.assertEqual(verbalize(e, "DIGITS", USD).text, verbalize(e, "WORDS", USD).text)
+        d = extract("It read 77.1169 at dawn.", USD).entities[0]
+        self.assertEqual(verbalize(d, "SPELLED", USD).text, "seven seven point one one six nine")
+
+    def test_magnitude_suffix_and_spoken_decimal_scale(self):
+        for heard in ("Revenue hit $2.3B in the quarter.", "revenue hit two point three billion dollars in the quarter",
+                      "revenue hit $2.3 billion in the quarter"):
+            self.assertEqual(statuses("Revenue hit $2.3B in the quarter.", heard), ["VERIFIED"], heard)
+        self.assertEqual(statuses("Revenue hit $2.3B in the quarter.", "revenue hit two point four billion dollars"), ["MISMATCH"])
+        self.assertEqual(statuses("The fund holds 1.5 million units.", "the fund holds one point five million units"), ["VERIFIED"])
+        self.assertEqual(statuses("The fund holds 1.5 million units.", "the fund holds one point five units"), ["MISMATCH"])
+
+    def test_house_number_after_at_is_not_a_time(self):
+        self.assertEqual(statuses("The property at 404 Walnut Pl, Unit 140 has been empty.",
+                                  "The property at 404 Walnut Pl, Unit 140 has been empty."), ["VERIFIED", "VERIFIED"])
+
+    def test_degree_sign_compass_letter_and_unit_glue(self):
+        self.assertEqual(statuses("Set the marker to 13.0408° S, 104.4992° W now.",
+                                  "set the marker to one three point zero four zero eight° S, one zero four point four nine nine two° W now"),
+                         ["VERIFIED", "VERIFIED"])
+        self.assertEqual(statuses("Preheat to 220°C now.", "preheat to 220°C now"), ["VERIFIED"])
+        self.assertEqual(statuses("Your PIN 7719 is valid.", "Your PIN 7719 is valid."), ["VERIFIED"])
+
+
 if __name__ == "__main__":
     unittest.main()
