@@ -249,3 +249,31 @@ Paired bootstrap A→D: **+0.21 (CI 0.10, 0.31)**, n = 55 sentences.
 **Mutation testing per spoken style** (all English sentences of the three sets): WORDS 0/20,391, SPELLED 0/20,384, DIGITS 0/19,440 mutations certified; 0 clean false alarms in each. 200 tests pass.
 
 **Credits:** about 35,600 used of the 36,000 cap.
+
+## 12. Round 3: the largest fresh live test (18 Dec 2026, notebook Version 4)
+
+**Order of work** (each step committed before the next):
+1. The round-3 selection was pre-registered (`benchdata/hard_live_selection_r3.json`, commit 9861529, sha256 prefix `4737d649`): 116 English
+   sentences. Stratum *heldout*: every remaining held-out sentence with a checkable value (19; the held-out pool is now used up). Stratum *val*:
+   the val split, never sent to Gradium before, 4 per category (97).
+2. Fixes from the round-2 failure and dev reasoning only (commit a0d8b29, frozen before the run): a SPELLED money style tried first when STT
+   garbles the digit grouping; a zero-padded candidate for malformed grouping ('4,4,789' → review, not mismatch); a 4th repair attempt;
+   the L-13 raw forms. 205 tests pass; mutation testing unchanged (0 wrong values certified in WORDS, SPELLED and DIGITS; spelled money
+   0/416); text-only benchmarks byte-identical. A zero-credit read-back check on the round-3 texts found 0 problems and changed nothing.
+3. Round 3 was run live once in the notebook.
+
+**Round 3 (live, verifier-estimated, 16,500 credits):**
+
+| Arm | All 152 values | heldout (22) | val (130) |
+|---|---|---|---|
+| A, raw Gradium | 128/152 (84.2 %) | 20/22 | 108/130 |
+| D, pipeline with repair | **150/152 (98.7 %)** | **22/22** | 128/130 |
+
+Paired bootstrap A→D: **+0.14 (CI 0.08, 0.22)**, n = 116 sentences.
+- **Neither pipeline miss is a wrong value passed**: both are NEEDS_HUMAN_REVIEW caused by STT formatting (L-15, L-16).
+- Rounds 2 and 3 together (both fresh, both frozen): pipeline 227/230 = 98.7 %, raw 189/230 = 82.2 %. No value was silently passed wrong.
+- The 99 % target was not reached: on 152 values it needed at most one miss. Fixing L-15/L-16 now would be tuned on seen failures and
+  needs another fresh set to measure; none is left in the held-out or val pools.
+
+**Credits:** about 52,100 used of the 60,000 working cap (notebook account showed 84,387 remaining before this round).
+

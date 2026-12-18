@@ -79,5 +79,7 @@ Severity: **S1** silent wrong value or wrong claim of verification; **S2** false
 | L-08 | — | Dograh labels are automatic and noisy; agreement tables are leads, audited by reading text only | doc 20 |
 | L-11 | S2 | Phone numbers read as group cardinals ("five hundred three, eight hundred four, …") are flagged; reassembling them would need the expected value | Nova-3, ~30 phone records |
 | L-12 | S2 | 3-digit STT time runs ("at 704") and colloquial pairs go to human review even when the audio was right | Whisper: 11 time records; Nova-3: 32 unit records |
-| L-13 | S2 | Raw forms '4.2 million U.S. dollars' and '2.3b dollars' are not parsed as money (found in round 2, after the freeze) | round-2 raw arm, 2 values |
-| L-14 | S2 | STT dropping a zero thousands group ('$4,4,789.85' for $4,004,789.85) cannot be recovered answer-blind | round-2 pipeline arm, 1 value |
+| L-13 | S2 | Raw forms '4.2 million U.S. dollars' and '2.3b dollars' are not parsed as money (found in round 2, after the freeze). **Fixed 18 Dec** (commit a0d8b29) | round-2 raw arm, 2 values |
+| L-14 | S2 | STT dropping a zero thousands group ('$4,4,789.85' for $4,004,789.85) cannot be recovered answer-blind. **Mitigated 18 Dec**: zero-padded candidate sends it to review, and repair then tries a SPELLED money style | round-2 pipeline arm, 1 value |
+| L-15 | S2 | STT attaches an identifier's last spelled digit to the next number ('L-2208-K, seven 1,200' for 'L-2208-K7, 1,200 units'): the number goes to review | round-3 pipeline arm, 1 value |
+| L-16 | S2 | STT puts a comma inside a coordinate decimal in every attempt ('81.6,861' for 81.6861): review, never a pass | round-3 pipeline arm, 1 value |
