@@ -206,13 +206,13 @@ HARD_LOG = "runs/hard_live.jsonl"
 HCFG = DocumentConfig(default_currency="USD")
 
 
-def _hard_one(client, src, rid, cat, text, log):
-    """Read one sentence in both arms and append its row to the log."""
+def _hard_one(client, src, rid, cat, text, log, arm_set=("A", "C", "D")):
+    """Read one sentence in each arm and append its row to the log."""
     doc = extract(text, HCFG)
     ents = [e for e in doc.entities if e.canonical is not None and e.interp != Interp.AMBIGUOUS and e.type != EntityType.NAME]
     rec = Record(rid.replace(":", "_"), "heldout", cat, text, HCFG,
                  [GoldEntity(e.role, e.type, e.canonical, e.surface, e.critical, e.span) for e in ents])
-    arms = run_arms([rec], client, "dev", "artifacts/hard/" + rec.id, arms=("A", "C", "D"))
+    arms = run_arms([rec], client, "dev", "artifacts/hard/" + rec.id, arms=arm_set)
     row = {"id": rid, "src": src, "category": cat, "text": text, "arms": {}}
     for a, items in arms.items():
         _r, rep = items[0]
@@ -223,7 +223,7 @@ def _hard_one(client, src, rid, cat, text, log):
         f.write(_json.dumps(row, ensure_ascii=False, default=str) + "\\n")
 
 
-def run_hard(client, cap=HARD_CAP, time_limit=230, hard_set=None, log=None):
+def run_hard(client, cap=HARD_CAP, time_limit=230, hard_set=None, log=None, arm_set=("A", "C", "D")):
     """Resumable: finished sentences are kept in the log. Each call stops before the notebook's 5-minute cell limit.
 
     Each sentence runs in a short-lived forked child process: memory used by the HTTP/audio layer grows by ~14 MB per sentence in
@@ -251,12 +251,12 @@ def run_hard(client, cap=HARD_CAP, time_limit=230, hard_set=None, log=None):
             break
         try:
             if ctx is not None:
-                p = ctx.Process(target=_hard_one, args=(client, src, rid, cat, text, log))
+                p = ctx.Process(target=_hard_one, args=(client, src, rid, cat, text, log, arm_set))
                 p.start(); p.join()
                 if p.exitcode != 0:
                     raise RuntimeError(f"worker exit code {p.exitcode}")
             else:
-                _hard_one(client, src, rid, cat, text, log)
+                _hard_one(client, src, rid, cat, text, log, arm_set)
         except Exception as exc:
             print("stopped:", rid, type(exc).__name__, exc); break
         done = load()
@@ -273,7 +273,7 @@ def _passes(row, arm):
     return f"{sum(x['status'] in ('VERIFIED', 'CORRECTED_AND_VERIFIED') for x in rs)}/{len(rs)}"
 
 
-def report_hard(results):
+def report_hard(results, strata=None):
     from collections import defaultdict
     cat = defaultdict(lambda: {"A": [0, 0], "D": [0, 0]})
     for row in results:
@@ -293,7 +293,13 @@ def report_hard(results):
     rd = [x for row in results for x in row["arms"]["D"]["rows"]]
     if ra:
         print("paired bootstrap A -> D (per sentence):", bootstrap_diff(ra, rd))
-    print("credits: A", sum(r["arms"]["A"]["credits"] for r in results), "| C+D", sum(r["arms"]["C"]["credits"] + r["arms"]["D"]["credits"] for r in results))
+    for name in sorted(set((strata or {}).values())):
+        sub = [r for r in results if strata.get(r["id"]) == name]
+        for a in ("A", "D"):
+            xs = [x for r in sub for x in r["arms"][a]["rows"]]
+            ok = sum(x["status"] in ("VERIFIED", "CORRECTED_AND_VERIFIED") for x in xs)
+            print(f"stratum {name:<8} arm {a}: {ok}/{len(xs)} ({ok / max(len(xs), 1):.1%})")
+    print("credits: A", sum(r["arms"]["A"]["credits"] for r in results), "| pipeline", sum(v["credits"] for r in results for k, v in r["arms"].items() if k != "A"))
     print("\\nRaw Gradium readings the verifier flagged (finding candidates; confirm by listening to artifacts/hard/<id>/A):")
     for row in results:
         bad = [x for x in row["arms"]["A"]["rows"] if x["status"] not in ("VERIFIED", "CORRECTED_AND_VERIFIED")]
@@ -301,6 +307,12 @@ def report_hard(results):
             s = row["arms"]["A"]["sessions"]
             print(f"- [{row['category']}] {row['text']}\\n    heard: {row['arms']['A']['heard']}\\n    "
                   f"{[(x['type'], x['status'], x.get('codes')) for x in bad]}  tts/stt {s}")
+    print("\\nPipeline (D) values not verified:")
+    for row in results:
+        bad = [x for x in row["arms"]["D"]["rows"] if x["status"] not in ("VERIFIED", "CORRECTED_AND_VERIFIED")]
+        if bad:
+            print(f"- [{row['category']}] {row['text']}\\n    heard: {row['arms']['D']['heard']}\\n    "
+                  f"{[(x['type'], x['status'], x.get('codes')) for x in bad]}  tts/stt {row['arms']['D']['sessions']}")
 '''
 
 
@@ -322,6 +334,27 @@ def hard_section2():
             + [("code", "report_hard(run_hard(client, cap=HARD_CAP2, time_limit=0, hard_set=HARD_SET2, log=HARD_LOG2))")])
 
 
+HARD3_MD = """## 11. Live: third round, the largest (costs credits)
+116 English sentences fixed on 18 Dec **before** the round-3 changes: every remaining held-out sentence with a checkable value (the
+held-out pool is then used up), plus the **val** split, never sent to Gradium before (it was used only for zero-credit text checks), 4 per
+category. Changes since section 10, all from the section-10 failure and dev reasoning: a last-resort SPELLED style for money when STT garbles
+the digit grouping ('$4,4,789.85' for $4,004,789.85), a fourth repair attempt, and two raw-form readings ('4.2 million U.S. dollars',
+'2.3b dollars'). Arms A (raw) and D (pipeline); results are reported per stratum and together."""
+
+
+def hard_section3():
+    with open("benchdata/hard_live_selection_r3.json", encoding="utf-8") as f:
+        sel = json.load(f)
+    rows = ",\n".join("    " + json.dumps([s["src"].split("/")[0], s["id"], s["category"], s["text"]], ensure_ascii=False) for s in sel)
+    strata = json.dumps({s["id"]: s["stratum"] for s in sel}, ensure_ascii=False)
+    define = ("HARD_SET3 = [\n" + rows + "\n]\nSTRATA3 = " + strata + "\nHARD_LOG3 = \"runs/hard_live_r3.jsonl\"\nHARD_CAP3 = 22000\n"
+              "ARMS3 = (\"A\", \"C\", \"D\")  # C is D's first attempt, reused by D at no extra cost")
+    run = ("# Continue round 3 (stops itself before the 5-minute cell limit; does nothing once all sentences are done)\n"
+           "hard_results3 = run_hard(client, cap=HARD_CAP3, hard_set=HARD_SET3, log=HARD_LOG3, arm_set=ARMS3)")
+    return ([("markdown", HARD3_MD), ("code", define)] + [("code", run)] * 10
+            + [("code", "report_hard(run_hard(client, cap=HARD_CAP3, time_limit=0, hard_set=HARD_SET3, log=HARD_LOG3, arm_set=ARMS3), STRATA3)")])
+
+
 def hard_section():
     """Section 9: live test on the pre-registered held-out hard sentences (benchdata/hard_live_selection.json)."""
     with open("benchdata/hard_live_selection.json", encoding="utf-8") as f:
@@ -339,6 +372,7 @@ def main():
         if kind == "markdown" and body.startswith("## Known limits"):
             cells += [cell(k, s) for k, s in hard_section()]
             cells += [cell(k, s) for k, s in hard_section2()]
+            cells += [cell(k, s) for k, s in hard_section3()]
         if kind == "@modules":
             cells += [cell(k, s) for k, s in modules_source()]
         else:

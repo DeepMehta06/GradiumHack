@@ -139,7 +139,7 @@ class TestRealStt(unittest.TestCase):
 
     def test_malformed_indian_grouping_gives_candidates_not_a_guess(self):
         o = [x for x in parse_spoken("amount paid, 35,2,341 rupees.") if x.type == T.MONEY][0]
-        self.assertEqual([v.amount for v in o.values], [D(352341), D(3502341)])
+        self.assertEqual([v.amount for v in o.values], [D(352341), D(3502341), D(35002341)])
         self.assertIn("malformed_grouping", o.flags)
 
     def test_wellformed_indian_grouping_unchanged(self):

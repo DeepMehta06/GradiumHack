@@ -72,7 +72,7 @@ class TestRepair(unittest.TestCase):
     def test_bounded_attempts_unresolved(self):
         d, ch, v, eng = setup(lambda t, n, tmp: BAD_TOTAL)
         out = eng.run(ch, d.text)
-        self.assertLessEqual(len(v.calls), 3)
+        self.assertLessEqual(len(v.calls), RunConfig().max_attempts_per_chunk)
         self.assertEqual(st(out, d, "invoice_total").status, Status.UNRESOLVED)
         self.assertEqual(out.stop_reason, "max_attempts")
 

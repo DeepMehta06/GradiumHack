@@ -21,7 +21,7 @@ CURRENCY_NAMES = {"INR": ("rupee", "rupees", "paisa", "paise"), "USD": ("dollar"
                   "AUD": ("Australian dollar", "Australian dollars", "cent", "cents"), "CAD": ("Canadian dollar", "Canadian dollars", "cent", "cents")}
 
 STYLES = {
-    EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK"],
+    EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK", "SPELLED"],
     EntityType.PERCENT: ["WORDS", "DIGITS_WORD"],
     EntityType.DATE: ["MONTH_ORDINAL", "DAY_OF_MONTH", "DIGITS_MONTH"],
     EntityType.TIME: ["AMPM_WORDS", "DIGITS_AMPM", "CUE_WORDS"],
@@ -63,7 +63,12 @@ def _money_words(m: Money, indian: bool, style: str) -> str:
         parts.append(txt)
         parts.append(names[0] if m.amount == 1 else names[1])
     else:
-        words = int_words_indian(major) if (indian and style != "WORDS_INTL") else int_words_intl(major)
+        if style == "SPELLED" and major >= 1000:
+            # last resort: STT wrote 'four million four thousand ...' as '$4,4,789.85' in every attempt; spelled digits come back as a
+            # plain digit run
+            words = digits_words(str(major))
+        else:
+            words = int_words_indian(major) if (indian and style != "WORDS_INTL") else int_words_intl(major)
         parts.append(words)
         if style == "WORDS_BREAK":
             parts.append('<break time="0.3s" />')

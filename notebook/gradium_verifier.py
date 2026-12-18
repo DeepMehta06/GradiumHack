@@ -185,7 +185,7 @@ class RunConfig:
     stt_language: str = "en"
     stt_delay_in_frames: Optional[int] = None
     chunk_max_chars: int = 300
-    max_attempts_per_chunk: int = 3
+    max_attempts_per_chunk: int = 4
     silence_join_ms: int = 250
     w_label: float = 1.0
     w_pos: float = 0.5
@@ -876,7 +876,7 @@ from typing import Optional
 CURRENCY_WORDS = {"rupees": "INR", "rupee": "INR", "rs": "INR", "inr": "INR", "dollars": "USD", "dollar": "USD", "usd": "USD",
                   "euros": "EUR", "euro": "EUR", "eur": "EUR", "pounds": "GBP", "pound": "GBP", "gbp": "GBP"}
 CURRENCY_SYMS = {"₹": "INR", "$": "USD", "€": "EUR", "£": "GBP"}
-CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD"}
+CURRENCY_ADJ = {"australian": "AUD", "canadian": "CAD", "us": "USD"}
 _DOLLAR_WORDS = {"dollar", "dollars"}
 MINOR_WORDS = {"paise", "paisa", "paisi", "paisas", "cents", "cent", "pence", "penny", "paisai", "pays", "pace", "pies", "pise", "paisay", "pyse", "pacey", "pacy", "paisey"}
 MINOR_ONLY = {"cents": None, "cent": None, "paise": "INR", "paisa": "INR", "pence": "GBP", "penny": "GBP"}
@@ -926,6 +926,10 @@ def normalize(text: str) -> str:
     t = re.sub(r"\bRs\.", "Rs", t)
     # '$2.3B', '€1.95bn': a magnitude suffix glued to an amount after a currency sign
     t = re.sub(r"(?<=[$€£₹])(\d+(?:\.\d+)?)\s?(bn|mn|[BMK])\b", lambda m: m.group(1) + " " + _MAG[m.group(2).lower()], t)
+    # raw STT forms: '2.3b dollars' (a magnitude letter before a currency word) and '4.2 million U.S. dollars'
+    t = re.sub(r"\b(\d+(?:\.\d+)?)\s?(bn|mn|[bBmMkK])\b(?=\s+(?:(?:U\.\s?S\.|US)\s+)?(?:dollars?|euros?|pounds?|rupees?)\b)",
+               lambda m: m.group(1) + " " + _MAG[m.group(2).lower()], t)
+    t = re.sub(r"\bU\.\s?S\.(?=\s+dollars?\b)", "US", t)
     return t
 
 
@@ -954,8 +958,10 @@ def _badnum_candidates(s: str) -> list:
     groups = whole.split(",")
     plain = "".join(groups)
     padded = groups[0] + "".join(g.zfill(2) for g in groups[1:-1]) + groups[-1].zfill(3)
+    # STT wrote '$4,4,789.85' for 'four million four thousand ...': a dropped zero group, padded in international grouping
+    padded_intl = groups[0] + "".join(g.zfill(3) for g in groups[1:])
     out = []
-    for c in (plain, padded):
+    for c in (plain, padded, padded_intl):
         v = Decimal(c + ("." + frac if frac else ""))
         if v not in out:
             out.append(v)
@@ -1461,7 +1467,10 @@ class _Parser:
                 ok = True
             elif has_alpha and not has_digit and multi_tokens and len(text) >= 3 and all(len(p) == 1 for p in parts):
                 ok = True
-            if ok:
+            if ok and text.isdigit() and self._currency_after_run(last_end_ok):
+                # 'four zero zero four seven eight nine dollars' or '4004789 dollars': an amount read digit by digit, left to numbers()
+                i = last_end_ok
+            elif ok:
                 self.emit(EntityType.IDENT, [Ident(text.upper())], i, last_end_ok, {"ident_run"}, text)
                 i = last_end_ok
             else:
@@ -1493,6 +1502,11 @@ class _Parser:
                 nxt = self.tk(i + 1)
                 return nxt is not None and nxt.kind in ("num", "mix", "alnum") and "," not in nxt.text
         return False
+
+    def _currency_after_run(self, q):
+        if self.is_word(q, DIGIT_WORDS) and self.t[q].low != "oh":
+            q += 1  # the last spelled digit is refused by _ident_ok because a currency word follows it
+        return self.is_word(q, set(CURRENCY_WORDS)) or (self.is_word(q, set(CURRENCY_ADJ)) and self.is_word(q + 1, _DOLLAR_WORDS))
 
     def _glued_by_symbol(self, j):
         a, b = self.t[j - 1], self.t[j]
@@ -2512,7 +2526,7 @@ CURRENCY_NAMES = {"INR": ("rupee", "rupees", "paisa", "paise"), "USD": ("dollar"
                   "AUD": ("Australian dollar", "Australian dollars", "cent", "cents"), "CAD": ("Canadian dollar", "Canadian dollars", "cent", "cents")}
 
 STYLES = {
-    EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK"],
+    EntityType.MONEY: ["WORDS", "DIGITS_WORD", "WORDS_INTL", "WORDS_BREAK", "SPELLED"],
     EntityType.PERCENT: ["WORDS", "DIGITS_WORD"],
     EntityType.DATE: ["MONTH_ORDINAL", "DAY_OF_MONTH", "DIGITS_MONTH"],
     EntityType.TIME: ["AMPM_WORDS", "DIGITS_AMPM", "CUE_WORDS"],
@@ -2554,7 +2568,12 @@ def _money_words(m: Money, indian: bool, style: str) -> str:
         parts.append(txt)
         parts.append(names[0] if m.amount == 1 else names[1])
     else:
-        words = int_words_indian(major) if (indian and style != "WORDS_INTL") else int_words_intl(major)
+        if style == "SPELLED" and major >= 1000:
+            # last resort: STT wrote 'four million four thousand ...' as '$4,4,789.85' in every attempt; spelled digits come back as a
+            # plain digit run
+            words = digits_words(str(major))
+        else:
+            words = int_words_indian(major) if (indian and style != "WORDS_INTL") else int_words_intl(major)
         parts.append(words)
         if style == "WORDS_BREAK":
             parts.append('<break time="0.3s" />')
@@ -3158,14 +3177,21 @@ class RepairEngine:
         self.cfg = run_cfg or RunConfig()
         self.aligner = aligner or Aligner(self.cfg)
 
-    def _pick_styles(self, ents, current, tried, only=None):
+    def _pick_styles(self, ents, current, tried, only=None, results=None):
         styles = dict(current)
         changed = []
+        res = {r.entity_id: r for r in results or []}
         for e in ents:
             if only is not None and e.id not in only:
                 continue
             spoken = {verbalize(e, t, self.doc_cfg).text for t in tried[e.id]}
-            for s in styles_for(e.type):
+            order = styles_for(e.type)
+            r = res.get(e.id)
+            if e.type == EntityType.MONEY and r is not None and {"OBSERVED_AMBIGUOUS", "STT_MALFORMED_NUMBER"} & set(r.codes):
+                # STT garbled the digit grouping ('$4,4,789.85' for 4,004,789.85 in all 3 round-2 attempts): rewording the same number
+                # words does not change what STT writes, so spelled digits go next
+                order = ["SPELLED"] + [s for s in order if s != "SPELLED"]
+            for s in order:
                 if s in tried[e.id]:
                     continue
                 v = verbalize(e, s, self.doc_cfg)
@@ -3269,7 +3295,7 @@ class RepairEngine:
                     break
                 continue
             ents_failing = [e for e in speakable if e.id in failing]
-            new_styles, changed = self._pick_styles(ents_failing, best.styles, tried, only=set(failing))
+            new_styles, changed = self._pick_styles(ents_failing, best.styles, tried, only=set(failing), results=best.results)
             pending_changed = list(changed)
             if changed:
                 styles = {**best.styles, **{k: new_styles[k] for k in changed}}

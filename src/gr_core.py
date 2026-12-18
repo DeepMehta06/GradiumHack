@@ -184,7 +184,7 @@ class RunConfig:
     stt_language: str = "en"
     stt_delay_in_frames: Optional[int] = None
     chunk_max_chars: int = 300
-    max_attempts_per_chunk: int = 3
+    max_attempts_per_chunk: int = 4
     silence_join_ms: int = 250
     w_label: float = 1.0
     w_pos: float = 0.5

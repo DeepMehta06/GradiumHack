@@ -78,14 +78,21 @@ class RepairEngine:
         self.cfg = run_cfg or RunConfig()
         self.aligner = aligner or Aligner(self.cfg)
 
-    def _pick_styles(self, ents, current, tried, only=None):
+    def _pick_styles(self, ents, current, tried, only=None, results=None):
         styles = dict(current)
         changed = []
+        res = {r.entity_id: r for r in results or []}
         for e in ents:
             if only is not None and e.id not in only:
                 continue
             spoken = {verbalize(e, t, self.doc_cfg).text for t in tried[e.id]}
-            for s in styles_for(e.type):
+            order = styles_for(e.type)
+            r = res.get(e.id)
+            if e.type == EntityType.MONEY and r is not None and {"OBSERVED_AMBIGUOUS", "STT_MALFORMED_NUMBER"} & set(r.codes):
+                # STT garbled the digit grouping ('$4,4,789.85' for 4,004,789.85 in all 3 round-2 attempts): rewording the same number
+                # words does not change what STT writes, so spelled digits go next
+                order = ["SPELLED"] + [s for s in order if s != "SPELLED"]
+            for s in order:
                 if s in tried[e.id]:
                     continue
                 v = verbalize(e, s, self.doc_cfg)
@@ -189,7 +196,7 @@ class RepairEngine:
                     break
                 continue
             ents_failing = [e for e in speakable if e.id in failing]
-            new_styles, changed = self._pick_styles(ents_failing, best.styles, tried, only=set(failing))
+            new_styles, changed = self._pick_styles(ents_failing, best.styles, tried, only=set(failing), results=best.results)
             pending_changed = list(changed)
             if changed:
                 styles = {**best.styles, **{k: new_styles[k] for k in changed}}

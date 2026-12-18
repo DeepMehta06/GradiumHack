@@ -201,5 +201,47 @@ class TestStyleProbe(unittest.TestCase):
         self.assertEqual(statuses("Your PIN 7719 is valid.", "Your PIN 7719 is valid."), ["VERIFIED"])
 
 
+class TestRound3Fixes(unittest.TestCase):
+    """18 Dec: the round-2 pipeline failure and the two raw-form verifier gaps (dev reasoning only; round-3 set fixed before)."""
+
+    def test_dropped_zero_group_is_review_not_pass(self):
+        s = statuses("The wire was $4,004,789.85 last week.", "the wire was $4,4,789.85 last week")
+        self.assertEqual(s, ["NEEDS_HUMAN_REVIEW"])
+
+    def test_spelled_money_style_reads_back(self):
+        e = extract("The wire was $4,004,789.85 last week.", USD).entities[0]
+        v = verbalize(e, "SPELLED", USD)
+        self.assertEqual(v.text, "four zero zero four seven eight nine dollars and eighty-five cents")
+        self.assertTrue(v.self_check_ok)
+        for heard in ("the wire was four zero zero four seven eight nine dollars and eighty-five cents last week",
+                      "the wire was 4004789 dollars and 85 cents last week"):
+            self.assertEqual(statuses("The wire was $4,004,789.85 last week.", heard), ["VERIFIED"], heard)
+        self.assertEqual(statuses("The wire was $4,004,789.85 last week.", "the wire was 4004788 dollars and 85 cents"), ["MISMATCH"])
+        self.assertEqual(verbalize(extract("Pay $250 now.", USD).entities[0], "SPELLED", USD).text, "two hundred fifty dollars")
+
+    def test_spelled_identifier_without_currency_stays_identifier(self):
+        o = parse_spoken("account four zero zero four seven eight nine")
+        self.assertEqual([(x.type, x.values[0].value) for x in o], [(T.IDENT, "4004789")])
+
+    def test_raw_us_dollars_and_magnitude_letter(self):
+        self.assertEqual(statuses("The deal was worth $4.2 million.", "the deal was worth 4.2 million U.S. dollars"), ["VERIFIED"])
+        self.assertEqual(statuses("Revenue hit $2.3B in the quarter.", "revenue hit 2.3b dollars in the quarter"), ["VERIFIED"])
+        self.assertEqual(statuses("Revenue hit $2.3B in the quarter.", "revenue hit 2.4b dollars in the quarter"), ["MISMATCH"])
+        self.assertEqual([o.type for o in parse_spoken("a 3m rope")], [])
+
+    def test_repair_moves_to_spelled_money_after_garbled_grouping(self):
+        from gr_core import RunConfig, Status
+        from test_repair import MockVoice
+        doc = extract("The wire was $4,004,789.85 last week.", USD)
+        chunk = plan_chunks(doc)[0]
+        # MOCK transcripts: STT drops the zero group whenever the amount is read as number words, as Gradium did in round 2
+        v = MockVoice(lambda t, n, tmp: "the wire was 4004789 dollars and 85 cents last week" if "four zero zero four" in t
+                      else "the wire was $4,4,789.85 last week")
+        out = RepairEngine(v, USD, RunConfig()).run(chunk, doc.text)
+        self.assertEqual([r.status for r in out.final], [Status.CORRECTED_AND_VERIFIED])
+        self.assertEqual(len(v.calls), 2)
+        self.assertIn("four zero zero four seven eight nine dollars", v.calls[1][1])
+
+
 if __name__ == "__main__":
     unittest.main()
