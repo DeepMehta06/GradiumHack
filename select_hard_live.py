@@ -3,6 +3,10 @@
 Rule: English rows of the held-out split; per category, rank by number of checkable entities (desc), then id; take the top K.
 Gradium hard sentences: K=3 per category. Dograh (unique texts): K=2 per covered category (round 1), K=4 (round 2).
 Round 2 (python select_hard_live.py out.json 2) excludes every round-1 text; it was fixed before the 17 Dec style probe.
+Round 3 (python select_hard_live.py out.json 3), fixed on 18 Dec before any round-3 code change:
+  stratum "heldout": every remaining held-out sentence with a checkable value (rounds 1 and 2 excluded; the pool is then exhausted);
+  stratum "val": the val split, never sent to Gradium live before (it was used only for text-only checks), K=4 per category for both
+  sources, excluding the 17 Dec style-probe texts. Report the strata separately and together.
 """
 import json
 import os
@@ -52,13 +56,29 @@ dograh = list(uniq.values())
 
 # round 2 (17 Dec, pre-registered before the style probe): the next sentences under the same ranking, excluding every text of round 1
 ROUND = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-used = frozenset()
-if ROUND == 2:
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "benchdata", "hard_live_selection.json"), encoding="utf-8") as f:
-        used = frozenset(s["text"] for s in json.load(f))
-sel = [{"src": "gradium/tts-hard-sentences-202610", "id": r["id"], "category": r["category"], "text": r["text"]} for r in pick(hard, 3, "id", 0, used)]
+used = set()
+for prev in (["hard_live_selection.json"] if ROUND >= 2 else []) + (["hard_live_selection_r2.json"] if ROUND >= 3 else []):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "benchdata", prev), encoding="utf-8") as f:
+        used |= {s["text"] for s in json.load(f)}
+used = frozenset(used)
+K_HARD, K_DOGRAH = (3, {1: 2, 2: 4}[ROUND]) if ROUND < 3 else (999, 999)
+sel = [{"src": "gradium/tts-hard-sentences-202610", "id": r["id"], "category": r["category"], "text": r["text"]} for r in pick(hard, K_HARD, "id", 0, used)]
 sel += [{"src": "DograhAI-hq/tts-verbalization-audio", "id": r["id"].split("/")[-1], "category": r["category"], "text": r["text"]}
-        for r in pick(dograh, 2 if ROUND == 1 else 4, "id", 0, used)]
+        for r in pick(dograh, K_DOGRAH, "id", 0, used)]
+if ROUND >= 3:
+    for s in sel:
+        s["stratum"] = "heldout"
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "benchdata", "style_probe_dev.json"), encoding="utf-8") as f:
+        probe = set(json.load(f))
+    hard_val = [r for r in B.load("gradium_hard", ["val"]) if r["lang"] == "en"]
+    dv = {}
+    for r in B.load("dograh", ["val"]):
+        dv.setdefault(r["text"], r)
+    dograh_val = [r for t, r in dv.items() if t not in probe]
+    sel += [{"src": "gradium/tts-hard-sentences-202610", "id": r["id"], "category": r["category"], "text": r["text"], "stratum": "val"}
+            for r in pick(hard_val, 4, "id", 0, used)]
+    sel += [{"src": "DograhAI-hq/tts-verbalization-audio", "id": r["id"].split("/")[-1], "category": r["category"], "text": r["text"], "stratum": "val"}
+            for r in pick(dograh_val, 4, "id", 0, used)]
 # a Dograh text must not duplicate a hard-sentence text
 seen, final = set(), []
 for s in sel:

@@ -1,0 +1,814 @@
+[
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_bff56304:EN",
+"category": "currency",
+"text": "The fee is $250.",
+"stratum": "heldout"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_f8e396b3:EN",
+"category": "currency",
+"text": "It costs 50¢ per item.",
+"stratum": "heldout"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_fed34fbe:EN",
+"category": "times",
+"text": "Breakfast is served until 10:30.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-009",
+"category": "Address",
+"text": "The new clinic opened at 4941 Danforth Ct last autumn.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-036",
+"category": "Address",
+"text": "Deliveries should be sent to 925 Maple Ave during the week.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-036",
+"category": "Cardinal",
+"text": "The survey collected 537,628,765 responses in total.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-039",
+"category": "Cardinal",
+"text": "The factory produced 7,959,930 units last quarter.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-040",
+"category": "Cardinal",
+"text": "The stadium seats 2,792 people on a full night.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-037",
+"category": "Currency",
+"text": "The repair will cost $1,384 according to the estimate.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-024",
+"category": "Date",
+"text": "Construction is due to finish on 1985-03-31.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-032",
+"category": "Date",
+"text": "They signed the agreement on 1977-02-02 in Boston.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-040",
+"category": "Date",
+"text": "The event is scheduled for 5th January 2017 at the main hall.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-031",
+"category": "Mathematical Expression",
+"text": "On the whiteboard she wrote 25% of 760 = 190 and underlined it.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-029",
+"category": "Phone Number",
+"text": "Call 617-482-9063 to confirm the appointment.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-031",
+"category": "Phone Number",
+"text": "Her office number is (800) 988-7445 if you need to call.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-035",
+"category": "Time",
+"text": "The train to the coast departs at 20:37 every weekday.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-032",
+"category": "Unit",
+"text": "The recipe calls for 9227 sec of cold water.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-036",
+"category": "Unit",
+"text": "The trail runs 19 mg through the forest.",
+"stratum": "heldout"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-039",
+"category": "Unit",
+"text": "The ceiling clears 46 liters above the floor.",
+"stratum": "heldout"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_abbreviations_8b00d87b:EN",
+"category": "abbreviations",
+"text": "It is 30 min. by bus.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_abbreviations_9b29e8ae:EN",
+"category": "abbreviations",
+"text": "Dr. Patel will see you at 10:00.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_abbreviations_f9df6add:EN",
+"category": "abbreviations",
+"text": "The max. load is 500 kg.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_0d927682:EN",
+"category": "currency",
+"text": "The company is valued at €12bn.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_21f6ce60:EN",
+"category": "currency",
+"text": "The deal is worth $1.5M.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_2f4ad9da:EN",
+"category": "currency",
+"text": "The refund of $42.00 is on its way.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_currency_771118b2:EN",
+"category": "currency",
+"text": "The coffee was €3.20.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_hash_numbers_5c0a2e39:EN",
+"category": "hash_numbers",
+"text": "Gate #B7 for the 10:40 flight.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_033b7ab1:EN",
+"category": "math_symbols",
+"text": "The error was ±0.5%.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_26f75810:EN",
+"category": "math_symbols",
+"text": "Set the angle to 45°.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_math_symbols_2869e274:EN",
+"category": "math_symbols",
+"text": "Keep it ≤ 5 kg.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_1d029527:EN",
+"category": "mixed_fields",
+"text": "Case CS-2026-0813 is at step 3 of 7.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_20a33ed9:EN",
+"category": "mixed_fields",
+"text": "Bus no. 42 runs every 10-15 minutes until 23:50.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_b047c8c2:EN",
+"category": "mixed_fields",
+"text": "Batch L-2208-K7, 1,200 units, shipped 02/10.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_mixed_fields_bb314a82:EN",
+"category": "mixed_fields",
+"text": "Table no. 7 is booked for 20:00 on 22 February.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_47b41993:EN",
+"category": "order_numbers",
+"text": "The delivery note is 71 002 4489.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_5501f672:EN",
+"category": "order_numbers",
+"text": "Your parcel number is 4502 1187 3390 2.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_ab8cec2d:EN",
+"category": "order_numbers",
+"text": "Your policy number is 88 410 227 3.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_order_numbers_e79dd1e5:EN",
+"category": "order_numbers",
+"text": "Order 2026-118-4409 has shipped.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_ordinals_ac863bfc:EN",
+"category": "ordinals",
+"text": "Press 1 for the 1st option.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_32b9c6bd:EN",
+"category": "percents",
+"text": "The discount is 12.5%.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_56e8615a:EN",
+"category": "percents",
+"text": "The tip was 12%.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_9c8d807b:EN",
+"category": "percents",
+"text": "Occupancy is at 92%.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_percents_b2a9b526:EN",
+"category": "percents",
+"text": "Sales rose 3.5% this quarter.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_309febb4:EN",
+"category": "phones",
+"text": "Emergency: call 999 or 112.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_0054885e:EN",
+"category": "phones",
+"text": "The clinic is on 01632 960 420.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_23d81531:EN",
+"category": "phones",
+"text": "Her mobile is 07700 900123.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_phones_2e011c23:EN",
+"category": "phones",
+"text": "My number is 07911 123456.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_plain_dates_276593c3:EN",
+"category": "plain_dates",
+"text": "Your appointment is on March 14, 2026.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_plain_dates_480f1d12:EN",
+"category": "plain_dates",
+"text": "The contract was signed in 2019.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_16bc82e7:EN",
+"category": "quantities",
+"text": "The parcel contains 3 shirts and 1 jacket.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_c19acf89:EN",
+"category": "quantities",
+"text": "Buy 2, get 1 free.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_30d2be29:EN",
+"category": "quantities",
+"text": "The box holds 6 cans.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_quantities_33ea8f49:EN",
+"category": "quantities",
+"text": "Please send 2 copies of the form.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_ranges_5147c34e:EN",
+"category": "ranges",
+"text": "Your slot is 14:00-16:00 tomorrow.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_short_replies_d54c5123:EN",
+"category": "short_replies",
+"text": "Noted, -3°C.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_short_replies_e8ad605b:EN",
+"category": "short_replies",
+"text": "Done, order #4471.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_slashed_dates_6f6a7911:EN",
+"category": "slashed_dates",
+"text": "Your appointment is on 14/03/2026 at 10:00.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_slashed_dates_03e693fe:EN",
+"category": "slashed_dates",
+"text": "The ticket is valid until 30/06/2026.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_slashed_dates_1a5e19c6:EN",
+"category": "slashed_dates",
+"text": "Your last login was 2026-10-11.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_slashed_dates_5b21a9c2:EN",
+"category": "slashed_dates",
+"text": "The invoice is dated 31/12/2025.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_09bbc89f:EN",
+"category": "temperature",
+"text": "The thermostat is set to 19.5°C.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_10c8a6f7:EN",
+"category": "temperature",
+"text": "Set the fridge to 4°C.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_58ab7a79:EN",
+"category": "temperature",
+"text": "The server room is at 31°C, which is too warm.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_temperature_7b0e6fa9:EN",
+"category": "temperature",
+"text": "Lows of -2°C are expected on Thursday.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_5a8e0d36:EN",
+"category": "times",
+"text": "Pickup is between 11:00 and 11:30.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_062d00ee:EN",
+"category": "times",
+"text": "The webinar is at 17:00 CET.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_31cf13f0:EN",
+"category": "times",
+"text": "Kick-off is at 20:45.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_times_4385410a:EN",
+"category": "times",
+"text": "The dentist can see you at 15:10.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_units_0228fe47:EN",
+"category": "units",
+"text": "The room is 3.5 m by 4.2 m.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_units_23710d0d:EN",
+"category": "units",
+"text": "The download is 1.2 GB.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_units_45a96bd7:EN",
+"category": "units",
+"text": "The wall is 25 cm thick.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_units_49f815af:EN",
+"category": "units",
+"text": "The plot is 0.4 ha.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_e3ed5247:EN",
+"category": "versions",
+"text": "The X1 Carbon Gen 12 weighs 1.1 kg.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_210c8357:EN",
+"category": "versions",
+"text": "The RTX 4070 Ti uses 285 watts.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_7aaea920:EN",
+"category": "versions",
+"text": "The Pixel 8a costs less than the Pixel 8.",
+"stratum": "val"
+},
+{
+"src": "gradium/tts-hard-sentences-202610",
+"id": "sd_versions_8faecdb3:EN",
+"category": "versions",
+"text": "The iPhone 15 Pro has a 6.1-inch screen.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-005",
+"category": "Address",
+"text": "The office has moved to 9603 Kingsley Ct, Apt 486 since the merger.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-011",
+"category": "Address",
+"text": "Deliveries should be sent to 8800 Chestnut Pkwy, Ste 387 during the week.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-020",
+"category": "Address",
+"text": "The office has moved to 5846 Ashford Blvd, Unit 55 since the merger.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-address-035",
+"category": "Address",
+"text": "The office has moved to 218 Cedar Pl, Ste 326 since the merger.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-004",
+"category": "Cardinal",
+"text": "The factory produced 86,778,321 units last quarter.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-009",
+"category": "Cardinal",
+"text": "The factory produced 437,855,693 units last quarter.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-012",
+"category": "Cardinal",
+"text": "The library holds 753,137,476 volumes in its archive.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-cardinal-015",
+"category": "Cardinal",
+"text": "The stadium seats 2,667,344 people on a full night.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-001",
+"category": "Currency",
+"text": "They raised $4,825 for the local hospital fund.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-005",
+"category": "Currency",
+"text": "The final invoice came to $8,595,211.89 including tax.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-007",
+"category": "Currency",
+"text": "The repair will cost $2,352 according to the estimate.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-currency-010",
+"category": "Currency",
+"text": "The final invoice came to $657.49 including tax.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-001",
+"category": "Date",
+"text": "Her birthday falls on 2009-02-26 this year.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-004",
+"category": "Date",
+"text": "Construction is due to finish on 2nd March 1991.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-010",
+"category": "Date",
+"text": "The event is scheduled for 27th July 1981 at the main hall.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-date-020",
+"category": "Date",
+"text": "The event is scheduled for 25th January 2031 at the main hall.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-001",
+"category": "Decimal",
+"text": "The average came out to 663.787545 across the sample.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-002",
+"category": "Decimal",
+"text": "The gauge settled at 75.041832 after an hour.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-006",
+"category": "Decimal",
+"text": "The average came out to 187.67 across the sample.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-decimal-008",
+"category": "Decimal",
+"text": "The measurement was recorded as 122.349603 in the log.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-006",
+"category": "Geographic Coordinates",
+"text": "The wreck was located at 1.1647° S, 5.0719° E by the search team.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-012",
+"category": "Geographic Coordinates",
+"text": "Set the marker to 21.5487° N, 139.4849° W before you leave the dock.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-013",
+"category": "Geographic Coordinates",
+"text": "The reading from the handset was 81.6861° S, 38.7449° E at dawn.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-geographic-coordinates-015",
+"category": "Geographic Coordinates",
+"text": "The station sits at 39.0118° N, 155.4779° W on the survey map.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-002",
+"category": "Mathematical Expression",
+"text": "The first line of the proof states 705 - 30 = 675.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-003",
+"category": "Mathematical Expression",
+"text": "Check that 148 - 10 = 138 before moving to the next step.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-010",
+"category": "Mathematical Expression",
+"text": "The worksheet asks the student to show that 219 + 99 = 318.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-mathematical-expression-013",
+"category": "Mathematical Expression",
+"text": "Check that 309 + 208 = 517 before moving to the next step.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-010",
+"category": "Phone Number",
+"text": "You can reach the front desk at (212) 719-8201 during the day.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-014",
+"category": "Phone Number",
+"text": "Call (617) 729-1289 to confirm the appointment.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-015",
+"category": "Phone Number",
+"text": "You can reach the front desk at (713) 278-7842 during the day.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-phone-number-018",
+"category": "Phone Number",
+"text": "The support line is 713-644-8265 for urgent problems.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-009",
+"category": "Time",
+"text": "Her flight is expected to land at 4:52.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-017",
+"category": "Time",
+"text": "Breakfast is served at 8:45 in the dining room.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-018",
+"category": "Time",
+"text": "The broadcast begins at 3 AM on channel four.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-time-021",
+"category": "Time",
+"text": "We should meet in the lobby at 3 AM tomorrow.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-005",
+"category": "Unit",
+"text": "The package weighs 9642 ft on the postal scale.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-007",
+"category": "Unit",
+"text": "The recipe calls for 6030 ml of cold water.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-012",
+"category": "Unit",
+"text": "The recipe calls for 4655 inches of cold water.",
+"stratum": "val"
+},
+{
+"src": "DograhAI-hq/tts-verbalization-audio",
+"id": "syn-en-unit-014",
+"category": "Unit",
+"text": "The ceiling clears 7708 percent above the floor.",
+"stratum": "val"
+}
+]
