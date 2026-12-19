@@ -35,3 +35,9 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Demo video build outputs and the raw screen recording (not in git)
+video/node_modules/
+video/out/
+video/public/clips/
+video/raw/
